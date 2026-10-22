@@ -2354,24 +2354,24 @@ def main():
             strat = SolMomentum(hyperliquid, risk_pct=risk_pct, dry_run=dry_run)
             await strat.run()
         elif strategy == "smc":
-            from src.strategies.smc import Smc, SOL_SESSION_WINDOWS, ETH_SESSION_WINDOWS
+            from src.strategies.smc import Smc, SOL_SESSION_WINDOWS
             from src.config_loader import CONFIG as _CFG
             dry_run = _CFG.get("dry_run", False)
             await hyperliquid.get_meta_and_ctxs()
             sol_smc = Smc(hyperliquid, asset="SOL", session_windows=SOL_SESSION_WINDOWS, dry_run=dry_run)
-            eth_smc = Smc(hyperliquid, asset="ETH", session_windows=ETH_SESSION_WINDOWS, fvg_tf="15m", dry_run=dry_run, risk_usdc=25.0)
-            await asyncio.gather(sol_smc.run(), eth_smc.run())
+            # ETH disabled 2026-10-22: 0/10 live trades (-10.7R) vs 41% backtest win rate
+            await sol_smc.run()
         elif strategy == "smocy":
             from src.strategies.sol_momentum import SolMomentum
-            from src.strategies.smc import Smc, SOL_SESSION_WINDOWS, ETH_SESSION_WINDOWS
+            from src.strategies.smc import Smc, SOL_SESSION_WINDOWS
             from src.config_loader import CONFIG as _CFG
             dry_run  = _CFG.get("dry_run", False)
             risk_pct = float(_CFG.get("sol_momentum_risk_pct") or 0.015)
             await hyperliquid.get_meta_and_ctxs()
             smoby    = SolMomentum(hyperliquid, risk_pct=risk_pct, dry_run=dry_run)
             sol_smc  = Smc(hyperliquid, asset="SOL", session_windows=SOL_SESSION_WINDOWS, dry_run=dry_run)
-            eth_smc  = Smc(hyperliquid, asset="ETH", session_windows=ETH_SESSION_WINDOWS, fvg_tf="15m", dry_run=dry_run, risk_usdc=25.0)
-            await asyncio.gather(smoby.run(), sol_smc.run(), eth_smc.run())
+            # ETH disabled 2026-10-22: 0/10 live trades (-10.7R) vs 41% backtest win rate
+            await asyncio.gather(smoby.run(), sol_smc.run())
         elif strategy == "orb":
             from src.strategies.orb import Orb
             from src.config_loader import CONFIG as _CFG
