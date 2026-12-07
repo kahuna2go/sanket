@@ -499,7 +499,9 @@ def build_app() -> web.Application:
     return app
 
 
-_AUTO_START = ("orb", "smc")
+# SMC (SOL) dropped 2026-12-07: ~breakeven after fees once its stale-FVG_WAIT stall is fixed
+# (docs/results/backtest_results_smc.md). Still startable from the dashboard.
+_AUTO_START = ("orb",)
 
 
 async def main():
