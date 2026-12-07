@@ -501,7 +501,9 @@ def build_app() -> web.Application:
 
 # SMC (SOL) dropped 2026-12-07: ~breakeven after fees once its stale-FVG_WAIT stall is fixed
 # (docs/results/backtest_results_smc.md). Still startable from the dashboard.
-_AUTO_START = ("orb",)
+# ORB dropped 2026-12-07: its backtest edge came from a 4h-bias lookahead; fixed, it is ~0R/trade
+# net (docs/results/backtest_results_edge_check.md). Still startable from the dashboard.
+_AUTO_START: tuple[str, ...] = ()
 
 
 async def main():
