@@ -233,6 +233,7 @@ class SmcConfig:
     fvg_entry:       str                            = "mid50"  # "top" or "mid50"
     sweep_mode:       str                            = "any"   # "any" | "eql_prefer" | "eql_only"
     fvg_wait_timeout: int | None                    = None    # None = unlimited; N = bars after CHoCH
+    fvg_tp_invalidate: bool                         = False   # drop FVG_WAIT once price reaches the would-be TP before entry
     fvg_tf:           str                           = "5m"    # "5m" or "15m"
     atr_filter_mult:  float | None                  = None    # None = off; else min atr(14)/trailing-avg ratio to allow a sweep
     atr_baseline_bars: int                          = 288     # trailing window (5m bars) for the ATR baseline, ~24h
@@ -344,6 +345,23 @@ def _make_retest_configs(asset: str) -> list["SmcConfig"]:
     return configs
 
 
+def _make_fvgwait_configs(asset: str) -> list["SmcConfig"]:
+    """Stale-FVG_WAIT fixes on top of each asset's live config.
+
+    A: give up FVG_WAIT after N bars.  B: give up once price reaches the setup's
+    TP level before filling the FVG (the move happened without us).
+    """
+    base = dict(session_windows=_WIN_NARROW, retest_filter_bars=288, retest_tolerance_pct=0.3)
+    if asset == "ETH":
+        base["fvg_tf"] = "15m"
+    configs = [SmcConfig(**base, label="Live config (no FVG_WAIT exit)")]
+    for bars, hours in [(48, "4h"), (96, "8h"), (144, "12h"), (288, "24h"), (576, "48h")]:
+        configs.append(SmcConfig(**base, fvg_wait_timeout=bars, label=f"A: FVG_WAIT timeout {hours}"))
+    configs.append(SmcConfig(**base, fvg_tp_invalidate=True, label="B: invalidate at TP level"))
+    configs.append(SmcConfig(**base, fvg_tp_invalidate=True, fvg_wait_timeout=288, label="B + A 24h"))
+    return configs
+
+
 ALL_SMC_CONFIGS = _make_configs()  # overridden by --eth-sweep at runtime
 
 
@@ -432,6 +450,15 @@ def _run_simulation(
             mid = (fvg_hi + fvg_lo) / 2
             bull_trigger = mid  if cfg.fvg_entry == "mid50" else fvg_hi
             bear_trigger = mid  if cfg.fvg_entry == "mid50" else fvg_lo
+            if cfg.fvg_tp_invalidate:
+                if sweep_type == "bull":
+                    tp_level = bull_trigger + TP_R * (bull_trigger - sweep_price)
+                    reached = bar["high"] >= tp_level
+                else:
+                    tp_level = bear_trigger - TP_R * (sweep_price - bear_trigger)
+                    reached = bar["low"] <= tp_level
+                if reached:
+                    d_inval += 1; state = "IDLE"; continue
 
             if sweep_type == "bull":
                 if bar["close"] < fvg_lo:
@@ -915,7 +942,7 @@ def smc_warm_up(candles_5m: list[dict], cfg: SmcConfig) -> dict:
 # Entry points
 # ---------------------------------------------------------------------------
 
-async def run_smc_asset(asset: str, years: int, fetch: bool, eth_sweep: bool = False, atr_sweep: bool = False, adx_sweep: bool = False, retest_sweep: bool = False):
+async def run_smc_asset(asset: str, years: int, fetch: bool, eth_sweep: bool = False, atr_sweep: bool = False, adx_sweep: bool = False, retest_sweep: bool = False, fvgwait_sweep: bool = False):
     from src.trading.hyperliquid_api import HyperliquidAPI
 
     cached = load_cache(asset, "5m")
@@ -946,6 +973,8 @@ async def run_smc_asset(asset: str, years: int, fetch: bool, eth_sweep: bool = F
         configs = _make_adx_configs(asset)
     elif retest_sweep:
         configs = _make_retest_configs(asset)
+    elif fvgwait_sweep:
+        configs = _make_fvgwait_configs(asset)
     elif eth_sweep:
         configs = _make_configs(eth_sweep=True)
     else:
@@ -995,12 +1024,12 @@ async def run_warmup_asset(asset: str, fetch: bool):
     smc_warm_up(recent, cfg)
 
 
-async def main_async(assets: list[str], years: int, fetch: bool, warmup: bool, eth_sweep: bool = False, atr_sweep: bool = False, adx_sweep: bool = False, retest_sweep: bool = False):
+async def main_async(assets: list[str], years: int, fetch: bool, warmup: bool, eth_sweep: bool = False, atr_sweep: bool = False, adx_sweep: bool = False, retest_sweep: bool = False, fvgwait_sweep: bool = False):
     for asset in assets:
         if warmup:
             await run_warmup_asset(asset, fetch)
         else:
-            await run_smc_asset(asset, years, fetch, eth_sweep=eth_sweep, atr_sweep=atr_sweep, adx_sweep=adx_sweep, retest_sweep=retest_sweep)
+            await run_smc_asset(asset, years, fetch, eth_sweep=eth_sweep, atr_sweep=atr_sweep, adx_sweep=adx_sweep, retest_sweep=retest_sweep, fvgwait_sweep=fvgwait_sweep)
 
 
 def main():
@@ -1018,8 +1047,10 @@ def main():
                         help="Test ADX trend-strength filter thresholds on top of the live config")
     parser.add_argument("--retest-sweep", action="store_true",
                         help="Test same-range retest filter (lookback/tolerance) on top of the live config")
+    parser.add_argument("--fvgwait-sweep", action="store_true",
+                        help="Test stale-FVG_WAIT exits (timeout / TP-level invalidation) on top of the live config")
     args = parser.parse_args()
-    asyncio.run(main_async(args.assets, args.years, args.fetch, args.warmup, eth_sweep=args.eth_sweep, atr_sweep=args.atr_sweep, adx_sweep=args.adx_sweep, retest_sweep=args.retest_sweep))
+    asyncio.run(main_async(args.assets, args.years, args.fetch, args.warmup, eth_sweep=args.eth_sweep, atr_sweep=args.atr_sweep, adx_sweep=args.adx_sweep, retest_sweep=args.retest_sweep, fvgwait_sweep=args.fvgwait_sweep))
 
 
 if __name__ == "__main__":

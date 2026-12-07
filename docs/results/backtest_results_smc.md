@@ -451,3 +451,35 @@
 | + Retest filter, 24h lookback, tol=0.3% | 113 | 38.1% | 2.80 | +31.2 | +0.276 | -13.2R | GO ✓ |
 | + Retest filter, 24h lookback, tol=0.5% | 113 | 36.3% | 2.79 | +22.7 | +0.201 | -13.2R | GO ✓ |
 | + Retest filter, 24h lookback, tol=1.0% | 108 | 35.2% | 2.80 | +17.0 | +0.157 | -15.4R | GO ✓ |
+
+---
+
+**Asset:** SOL  |  **Period:** 2024-12-07 → 2026-12-07  |  **Run:** 2026-12-07 08:38 UTC  |  **Sweep/CHoCH TF:** 5m
+
+**Strategy:** SMC Scalping: Sweep + CHoCH + FVG Fill  [sweep/CHoCH=5m, FVG=5m or 15m, TP=3×risk]
+
+| Config | Trades | Win% | AvgWinR | TotalR | AvgR | MaxDD | Verdict |
+|--------|--------|------|---------|--------|------|-------|---------|
+| Live config (no FVG_WAIT exit) | 68 | 41.2% | 2.83 | +29.5 | +0.434 | -13.2R | GO ✓ |
+| A: FVG_WAIT timeout 4h | 173 | 30.1% | 2.77 | -4.1 | -0.023 | -38.3R | NO-GO ✗ |
+| A: FVG_WAIT timeout 8h | 189 | 29.1% | 2.78 | -14.0 | -0.074 | -40.9R | NO-GO ✗ |
+| A: FVG_WAIT timeout 12h | 199 | 28.6% | 2.78 | -17.9 | -0.090 | -44.8R | NO-GO ✗ |
+| A: FVG_WAIT timeout 24h | 198 | 30.3% | 2.74 | -6.7 | -0.034 | -34.3R | NO-GO ✗ |
+| A: FVG_WAIT timeout 48h | 197 | 29.9% | 2.77 | -5.0 | -0.025 | -38.3R | NO-GO ✗ |
+| B: invalidate at TP level | 152 | 30.3% | 2.84 | +6.8 | +0.045 | -19.2R | NO-GO ✗ |
+| B + A 24h | 151 | 30.5% | 2.84 | +7.9 | +0.052 | -19.2R | NO-GO ✗ |
+
+**Stale-FVG_WAIT fix (2026-12-07).** Live SMC sat in FVG_WAIT from 2026-11-07 to 2026-12-07 waiting for a 90.12 FVG while SOL fell to 62. The backtest has the same flaw. The live config's +29.5R comes entirely from 2025-H2 (38T, +33.2R), and it made 0 trades in all of 2026 because it was stuck. That number is not a usable baseline.
+
+| Half-year | Live config | B: TP-level invalidation | A: 24h timeout |
+|-----------|-------------|--------------------------|----------------|
+| 2024-H2 (Dec only) | 6T −3.6R | 7T −8.0R | 10T −8.1R |
+| 2025-H1 | 24T −0.1R | 36T +3.1R | 46T −10.3R |
+| 2025-H2 | 38T +33.2R | 44T +5.6R | 54T +23.1R |
+| 2026-H1 | 0T | 27T −0.1R | 41T −18.7R |
+| 2026-H2 | 0T | 38T +6.2R | 47T +7.2R |
+
+Results:
+- Every A timeout is negative.
+- B is the better fix, but its edge is about zero after fees: +0.045R/trade, and 2026 YTD is 65T, +6.1R.
+- Once the stall artifact is gone, SMC on SOL has no meaningful edge left.
