@@ -108,7 +108,9 @@ def _compute_4h_bias(candles_4h: list, day: date, ema_period: int, slope_thresho
     cutoff_ts = datetime(day.year, day.month, day.day, 9, 0, 0,
                          tzinfo=_ET).timestamp() * 1000
 
-    eligible = [c for c in candles_4h if c["t"] < cutoff_ts]
+    # Only bars already closed at the cutoff: a 4H bar opening 07:00/08:00 ET runs past the OR
+    # and most of the breakout window, so its close would leak the morning's direction.
+    eligible = [c for c in candles_4h if c["t"] + 4 * 3600 * 1000 <= cutoff_ts]
     if len(eligible) < ema_period + 2:
         return "neutral"
 
