@@ -42,6 +42,11 @@ MARKETS = {
     "SLV": ("xyz:SILVER", 0.000173), "GLD": ("xyz:GOLD", 0.001728),
 }
 CRYPTO = ("BTC", "ETH", "SOL")
+
+# USO's price already contains the futures roll yield that xyz:CL's (negative) funding pays out,
+# so charging CL funding on top double-counts it. Measured May–Dec 2026, a perp long (price +
+# funding) trailed USO by 0.60%/month: charge that as a constant hourly rate instead.
+FUNDING_OVERRIDE = {"USO": 0.0060 / 730}
 SLIP          = 0.0002     # extra cost per side on stop exits
 ATR_N         = 20
 STOP_ATR      = 2.0
@@ -169,7 +174,10 @@ def main():
     args = ap.parse_args()
 
     assets = list(MARKETS) if args.assets == ["all"] else args.assets
-    data = {a: (load_cache(a, "1d"), funding_series(MARKETS[a][0])) for a in assets}
+    # An override has no funding records (first record at 2**62), so its rate applies to every hour.
+    data = {a: (load_cache(a, "1d"),
+                ([2**62], [0.0], FUNDING_OVERRIDE[a]) if a in FUNDING_OVERRIDE else funding_series(MARKETS[a][0]))
+            for a in assets}
     first = min(bars[0]["t"] for bars, _ in data.values())
     f = lambda ms_: datetime.fromtimestamp(ms_ / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
 

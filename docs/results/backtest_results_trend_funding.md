@@ -163,3 +163,50 @@ Positions still open at the end of the data are not counted.
 ## Verdict
 
 **EDGE (provisional).** 55/20 long-only across 7 markets passes every GO criterion of the validation skill in-sample. It is positive on each market on its own, including all four non-crypto markets, and the holdout is positive (7T, +0.7R). The holdout is far too small to confirm anything on its own. The edge comes from rare large trends: expect long flat or losing stretches, such as 2015–2019 at about +0.1R/trade before the crypto markets were added. Before any live use: check that the HIP-3 perp prices match the ETF proxies, and put the decision time (ETF close vs perp 24/7) in the live code.
+
+---
+
+# Perp vs ETF proxy check (2026-12-07)
+
+HL candles since listing compared with the ETF proxies. Returns are taken at the ETF close (16:00 ET), using the perp's 1h bar ending then, on 143 common days from May to Dec 2026.
+
+| Perp vs ETF | Daily return corr | Mean abs diff | Perp long total (price + funding) vs ETF |
+|---|---|---|---|
+| xyz:SP500 vs SPY | 0.998 | 0.04% | −0.11%/month |
+| xyz:SILVER vs SLV | 1.000 | 0.04% | −0.71%/month (= the funding longs pay, which the backtest charges) |
+| xyz:GOLD vs GLD | 1.000 | 0.04% | −0.63%/month (same) |
+| xyz:CL vs USO | 0.998 | 0.13% | −0.60%/month, but the perp **price** trails USO by 1.8%/month and the funding pays longs +1.2%/month |
+
+**Bug found and fixed:** USO's price already includes the roll yield that xyz:CL's negative funding pays out. The backtest credited CL funding to longs on top of that, counting it twice (about +1.8%/month too good on CL longs). USO now carries the measured residual, 0.60%/month charged to longs, instead of CL funding (`FUNDING_OVERRIDE` in run_backtest_trend.py). USO 55/20 long-only drops from +1.31 to +0.63R/trade, and the pooled result from +1.57 to +1.47R/trade (delay probe: +1.38R). The rule still selects the same config.
+
+**Signal parity** (55/20 long-only, compared from the first day all variants are flat):
+
+| Market | Perp 24/7 daily bars | Perp bars on ETF trading days (weekend folded into Monday) |
+|---|---|---|
+| SP500 | 92% agree, entry a day early | 92% agree, same entries, plus one extra perp trade (10-06 → 10-15) |
+| CL | 76% | 80%: same entry 09-08, but the perp exits earlier (10-06 vs 11-09) because of the price drift above |
+| SILVER | 88%, 2 extra trades | 100% |
+| GOLD | 91%, entry 10 days early | 99%, entry a day later |
+
+→ A live version must build daily bars on the ETF trading calendar, folding weekend perp moves into Monday, and decide at about the ETF close. Plain 24/7 perp candles change the channel length (55 calendar days instead of 55 trading days) and produce extra trades.
+
+## Holdout after the fix
+
+
+Data: 2026-06-07 → today (HOLDOUT). Net of per-market taker fee, 0.02%/side stop slippage, funding.
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2026-H2 |
+|---|---|---|---|---|---|---|
+| 55/20 long-only — BTC | 2 | 50% | +0.9 | +0.474 | -1.1 | 2T +0.9 |
+| 55/20 long-only — ETH | 1 | 0% | -0.3 | -0.334 | -0.3 | 1T -0.3 |
+| 55/20 long-only — SOL | 1 | 100% | +1.9 | +1.851 | -0.0 | 1T +1.9 |
+| 55/20 long-only — SPY | 1 | 0% | -0.9 | -0.907 | -0.9 | 1T -0.9 |
+| 55/20 long-only — USO | 1 | 0% | -0.7 | -0.694 | -0.7 | 1T -0.7 |
+| 55/20 long-only — SLV | 0 | — | — | — | — | — |
+| 55/20 long-only — GLD | 1 | 0% | -1.3 | -1.263 | -1.3 | 1T -1.3 |
+| **55/20 long-only — pooled** | 7 | 29% | -0.4 | -0.057 | -3.1 | 7T -0.4 |
+
+
+## Updated verdict
+
+**INCONCLUSIVE, leaning positive** (was: provisional EDGE). In-sample still passes the GO bar: 166T, +1.47R/trade, largest half-year 2020-H2 at 36% of R, last 4 full half-years positive (+3.4, +32.5, +16.9, +11.6R). The holdout with correct CL costs is −0.4R on 7 trades. That is statistically meaningless, but it fails the "holdout positive" rule, so the edge is not confirmed. Only a longer live or paper period can settle it.
