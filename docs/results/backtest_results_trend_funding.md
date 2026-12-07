@@ -210,3 +210,55 @@ Data: 2026-06-07 → today (HOLDOUT). Net of per-market taker fee, 0.02%/side st
 ## Updated verdict
 
 **INCONCLUSIVE, leaning positive** (was: provisional EDGE). In-sample still passes the GO bar: 166T, +1.47R/trade, largest half-year 2020-H2 at 36% of R, last 4 full half-years positive (+3.4, +32.5, +16.9, +11.6R). The holdout with correct CL costs is −0.4R on 7 trades. That is statistically meaningless, but it fails the "holdout positive" rule, so the edge is not confirmed. Only a longer live or paper period can settle it.
+
+---
+
+# Out-of-sample test on 15 new markets (2026-12-07)
+
+The config was fixed before this run: 55/20 long-only, chosen on the 7 core markets and not changed. The test markets were also fixed before any result: xyz XYZ100 (QQQ), NVDA, TSLA, AAPL, GOOGL, MU, AMD, INTC, MSTR, BRENTOIL (BNO), NATGAS (UNG) and EWY, plus XRP, NEAR and ZEC (Binance). Success criterion, also set in advance: pooled N ≥ 100, ≥ +0.10R/trade net, positive in the majority of markets.
+
+- **Fees:** HL metadata shows `growthMode: enabled` on every new xyz market except MSTR. That flag matches the measured cheap rate (SP500/CL/SILVER 0.0173% RT; GOLD has no growthMode and pays 0.1728%). Sensitivity with every xyz market at GOLD's rate: +0.986 → +0.958R/trade.
+- **Proxy check** (143 common closes at 16:00 ET): stocks, QQQ and EWY track their perps at corr ≥ 0.997 with no price drift. Perp longs pay +2 to +13% p.a. funding, which the backtest charges. BNO and UNG drift because of roll yield, so they get the measured residual as a cost on longs (1.02 and 0.46%/month), as USO does.
+
+Command: `python -m backtest.run_backtest_trend --assets new --config "55/20 long-only"` (and `--holdout "55/20 long-only"`)
+
+
+Data: 2015-01-02 → 2026-06-07 (in-sample). Net of per-market taker fee, 0.02%/side stop slippage, funding.
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2015-H1 | 2015-H2 | 2016-H1 | 2016-H2 | 2017-H1 | 2017-H2 | 2018-H1 | 2018-H2 | 2019-H1 | 2019-H2 | 2020-H1 | 2020-H2 | 2021-H1 | 2021-H2 | 2022-H1 | 2022-H2 | 2023-H1 | 2023-H2 | 2024-H1 | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 55/20 long-only — QQQ | 32 | 41% | +9.6 | +0.299 | -5.0 | 1T -1.1 | 2T -2.5 | 1T -0.7 | 3T +4.2 | — | 3T +0.9 | 2T -2.2 | 2T -2.2 | 1T +0.7 | 2T +2.0 | 1T +3.5 | 1T +0.1 | 2T +0.1 | 1T -0.3 | — | 1T -0.6 | 2T +2.6 | 1T +3.1 | 1T +0.5 | 2T -2.1 | 1T +2.5 | — | 2T +1.1 |
+| 55/20 long-only — NVDA | 31 | 45% | +56.3 | +1.817 | -7.3 | — | 2T +3.8 | 1T +6.0 | 1T +19.7 | 1T +2.7 | 3T -2.7 | 3T -3.3 | 1T -1.3 | 1T +0.2 | 1T +2.1 | 1T +7.1 | — | 3T +1.2 | 1T +1.1 | 1T -1.0 | 2T -2.1 | 1T +13.6 | 1T -1.0 | 2T +10.4 | 1T -0.5 | 1T +2.7 | 1T -1.5 | 2T -0.9 |
+| 55/20 long-only — TSLA | 25 | 40% | +39.9 | +1.596 | -6.4 | 1T +1.3 | — | 1T -1.1 | 1T +2.2 | 1T +1.6 | 1T -1.0 | 1T -1.1 | 2T -2.1 | — | 2T +16.5 | 1T +15.9 | 1T +4.8 | — | 2T +3.4 | 1T -1.0 | 1T -0.8 | 2T +1.3 | — | — | 3T +2.0 | 1T -1.0 | 2T +0.1 | 1T -1.1 |
+| 55/20 long-only — AAPL | 28 | 46% | +29.4 | +1.048 | -2.3 | — | 1T -1.0 | 1T -1.1 | 2T -0.2 | 1T +10.0 | 2T -0.2 | 2T -0.8 | 2T +1.0 | 1T +1.3 | 2T +6.4 | 1T +7.4 | 1T -0.4 | — | 2T +2.1 | 1T -1.0 | 1T +0.2 | 2T +2.3 | 1T -1.1 | 1T +2.8 | 2T -1.9 | — | 1T +4.5 | 1T -0.9 |
+| 55/20 long-only — GOOGL | 31 | 39% | +9.7 | +0.312 | -7.9 | — | 2T +1.7 | — | 1T +0.4 | 3T -1.0 | 3T -2.8 | 1T -1.1 | 1T -0.5 | 2T -1.4 | 2T +1.0 | 1T -0.9 | 2T +2.7 | 1T +2.8 | — | — | 1T -1.1 | 2T +0.2 | 2T -1.5 | 2T +0.6 | 1T +1.7 | 1T -1.1 | 2T +8.2 | 1T +1.7 |
+| 55/20 long-only — MU | 23 | 43% | +47.4 | +2.062 | -5.0 | — | — | 2T -2.1 | 2T +11.6 | — | 1T +4.8 | 1T -0.0 | — | 1T -1.0 | 3T -1.7 | 1T -1.0 | 2T +5.9 | — | 1T +1.6 | — | 1T -1.1 | 1T -0.7 | 1T +1.6 | 3T -0.7 | — | 1T +1.1 | 1T +22.7 | 1T +6.5 |
+| 55/20 long-only — AMD | 27 | 44% | +41.1 | +1.523 | -3.1 | — | 2T -2.1 | 2T +4.5 | 1T +2.5 | 1T -1.1 | 1T -1.0 | 2T +15.2 | — | 2T +1.0 | 1T +4.7 | — | 2T +2.1 | 1T -1.1 | 2T +2.3 | — | — | 3T -1.2 | 1T +6.3 | — | 2T -2.1 | 2T +2.2 | 1T +1.1 | 1T +7.8 |
+| 55/20 long-only — INTC | 32 | 25% | -7.5 | -0.236 | -19.5 | 1T -1.2 | 1T +1.0 | 1T -1.5 | 1T +0.9 | 2T -2.2 | 3T +3.7 | 3T -3.2 | 1T -1.4 | 1T -0.2 | 3T -0.9 | 1T -1.1 | 1T -2.4 | 1T +0.1 | 1T -2.9 | — | — | 2T -2.3 | 2T -0.3 | — | 1T -1.1 | 1T -1.0 | 3T +2.9 | 2T +5.6 |
+| 55/20 long-only — MSTR | 25 | 16% | +57.0 | +2.280 | -9.6 | 1T -1.1 | 1T -1.4 | 1T -0.7 | 1T -0.5 | — | 1T -1.1 | — | 2T -1.1 | 2T -1.5 | 2T -2.3 | — | 1T +63.8 | — | 2T -2.0 | — | 1T -1.0 | 2T -2.1 | 2T +1.7 | 2T +1.8 | 2T +5.4 | 1T -0.2 | — | 1T -0.8 |
+| 55/20 long-only — BNO | 23 | 43% | +20.0 | +0.868 | -4.1 | 1T -0.8 | — | 3T -2.1 | 1T -1.2 | — | 1T +5.4 | 1T +0.4 | 1T -1.4 | 1T +1.4 | 2T -1.4 | 1T -0.3 | 1T +5.1 | 1T -0.8 | 1T +0.4 | 1T +6.2 | — | — | 1T +1.1 | 1T +0.1 | — | 3T -3.6 | — | 2T +11.2 |
+| 55/20 long-only — UNG | 18 | 28% | +7.9 | +0.438 | -4.1 | — | — | 1T +0.8 | 2T -2.1 | — | — | 2T -2.0 | 1T +6.9 | — | 1T -1.2 | — | 1T -0.5 | 2T +7.2 | — | 2T +2.1 | 1T -1.0 | — | 1T -1.0 | 1T -1.1 | 2T +0.9 | — | 1T -1.1 | — |
+| 55/20 long-only — EWY | 26 | 31% | +16.4 | +0.633 | -9.2 | 1T +0.1 | 1T -0.5 | 1T -1.3 | 1T -0.2 | 3T +1.6 | 2T -1.6 | 1T -1.9 | 1T -1.1 | 1T -1.2 | 2T -1.4 | 2T +11.4 | — | — | — | — | 1T -1.5 | 2T -1.5 | 2T -2.3 | 1T -1.0 | 1T -1.1 | 1T +15.4 | — | 2T +4.6 |
+| 55/20 long-only — XRP | 18 | 28% | +3.0 | +0.168 | -12.5 | — | — | — | — | — | — | — | — | — | — | 1T -1.0 | 2T -0.1 | 1T +0.3 | 2T -2.3 | — | 1T -1.0 | 3T -3.1 | 2T -0.9 | 2T -2.2 | 3T +12.7 | — | 1T +0.6 | — |
+| 55/20 long-only — NEAR | 14 | 36% | +25.7 | +1.834 | -5.4 | — | — | — | — | — | — | — | — | — | — | — | — | 1T +7.4 | 1T +10.3 | 2T -1.0 | 1T -1.0 | 1T -0.6 | 1T +14.6 | 2T -1.7 | 2T -1.6 | 1T -1.0 | 1T -1.0 | 1T +1.3 |
+| 55/20 long-only — ZEC | 29 | 7% | +20.9 | +0.721 | -26.7 | — | — | — | — | — | — | — | — | — | — | 3T -3.4 | 2T -2.9 | 6T -6.8 | 3T -3.2 | 1T -0.6 | 1T -1.0 | 1T -1.0 | 3T -3.1 | 1T -1.0 | 4T -3.3 | 1T -0.3 | 1T +47.8 | 2T -0.2 |
+| **55/20 long-only — pooled** | 382 | 34% | +376.7 | +0.986 | -19.4 | 6T -2.6 | 12T -1.0 | 15T +0.8 | 17T +37.4 | 12T +11.7 | 21T +4.3 | 19T -0.1 | 14T -3.1 | 13T -0.9 | 23T +23.7 | 14T +37.6 | 17T +78.1 | 19T +10.4 | 19T +10.6 | 9T +3.8 | 13T -12.2 | 24T +7.7 | 21T +17.3 | 19T +8.5 | 26T +9.0 | 15T +15.5 | 15T +84.3 | 19T +35.9 |
+
+
+Holdout period, same markets:
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2026-H1 | 2026-H2 |
+|---|---|---|---|---|---|---|---|
+| **55/20 long-only — pooled** | 18 | 22% | -2.3 | -0.126 | -10.1 | 1T -1.0 | 17T -1.2 |
+
+| Universe | Period | N | AvgR net | 5 best trades' share | AvgR without 10 best |
+|---|---|---|---|---|---|
+| 15 new markets | 2015 → 2026-06-07 | 382 | +0.99 | 46% | +0.34 |
+| all 22 markets | 2015 → 2026-06-07 | 548 | +1.13 | 38% | +0.51 |
+| all 22 markets | holdout 2026-06-07 → 12-07 | 25 | −0.11 (−2.7R) | | |
+
+## Verdict
+
+**Cross-market out-of-sample: PASS.** On markets it was never fitted to, the fixed config makes 382 trades at +0.99R/trade net, with 14 of 15 markets positive (INTC −0.24R is the exception). No half-year is more than 22% of R, and it stays positive without the 10 best trades. This is the strongest evidence so far that the daily-trend edge is real rather than fitted.
+
+**Time holdout (last 6 months): negative**, −2.7R on 25 trades over all 22 markets. That is too few trades to mean much, and the strategy has had several flat or losing half-years before (e.g. 2022-H2, 2023-H1). But it means the edge has not shown up in the most recent data. Overall verdict: **EDGE across markets, not yet confirmed in time.** Across 22 markets, recent years give about 60 trades per year.

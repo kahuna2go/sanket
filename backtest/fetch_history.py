@@ -54,7 +54,7 @@ HL_RETENTION_BARS = {
 BINANCE_SYMBOLS = {
     "BTC": "BTCUSDT", "ETH": "ETHUSDT", "SOL": "SOLUSDT",
     "AVAX": "AVAXUSDT", "LINK": "LINKUSDT", "ARB": "ARBUSDT",
-    "SUI": "SUIUSDT",
+    "SUI": "SUIUSDT", "XRP": "XRPUSDT", "NEAR": "NEARUSDT", "ZEC": "ZECUSDT",
 }
 
 # Binance uses different interval strings for some TFs
@@ -643,7 +643,14 @@ def fetch_funding_hl(asset: str, start_ms: int) -> list:
     out, t, end = {}, start_ms, int(time.time() * 1000)
     while t < end:
         # raw request: the SDK's funding_history can't resolve HIP-3 names like xyz:SP500
-        rows = info.post("/info", {"type": "fundingHistory", "coin": asset, "startTime": t, "endTime": end})
+        for attempt in range(6):
+            try:
+                rows = info.post("/info", {"type": "fundingHistory", "coin": asset, "startTime": t, "endTime": end})
+                break
+            except Exception as e:
+                if "429" not in str(e) or attempt == 5:
+                    raise
+                time.sleep(5 * (attempt + 1))   # rate limited
         if not rows:
             break
         for r in rows:

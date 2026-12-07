@@ -40,13 +40,23 @@ MARKETS = {
     "BTC": ("BTC", 0.000864), "ETH": ("ETH", 0.000864), "SOL": ("SOL", 0.000864),
     "SPY": ("xyz:SP500", 0.000173), "USO": ("xyz:CL", 0.000173),
     "SLV": ("xyz:SILVER", 0.000173), "GLD": ("xyz:GOLD", 0.001728),
+    # Added 2026-12-07 as an out-of-sample test of the already chosen config. xyz fees: growthMode
+    # markets 0.0173% RT (as measured on SP500/CL/SILVER); MSTR has no growthMode → GOLD's rate.
+    "QQQ": ("xyz:XYZ100", 0.000173), "NVDA": ("xyz:NVDA", 0.000173), "TSLA": ("xyz:TSLA", 0.000173),
+    "AAPL": ("xyz:AAPL", 0.000173), "GOOGL": ("xyz:GOOGL", 0.000173), "MU": ("xyz:MU", 0.000173),
+    "AMD": ("xyz:AMD", 0.000173), "INTC": ("xyz:INTC", 0.000173), "MSTR": ("xyz:MSTR", 0.001728),
+    "BNO": ("xyz:BRENTOIL", 0.000173), "UNG": ("xyz:NATGAS", 0.000173), "EWY": ("xyz:EWY", 0.000173),
+    "XRP": ("XRP", 0.000864), "NEAR": ("NEAR", 0.000864), "ZEC": ("ZEC", 0.000864),
 }
 CRYPTO = ("BTC", "ETH", "SOL")
+CORE = ("BTC", "ETH", "SOL", "SPY", "USO", "SLV", "GLD")
+NEW = tuple(m for m in MARKETS if m not in CORE)
 
 # USO's price already contains the futures roll yield that xyz:CL's (negative) funding pays out,
 # so charging CL funding on top double-counts it. Measured May–Dec 2026, a perp long (price +
 # funding) trailed USO by 0.60%/month: charge that as a constant hourly rate instead.
-FUNDING_OVERRIDE = {"USO": 0.0060 / 730}
+# BNO (Brent) and UNG (natgas) the same, measured over the same period: 1.02%/month and 0.46%/month.
+FUNDING_OVERRIDE = {"USO": 0.0060 / 730, "BNO": 0.0102 / 730, "UNG": 0.0046 / 730}
 SLIP          = 0.0002     # extra cost per side on stop exits
 ATR_N         = 20
 STOP_ATR      = 2.0
@@ -170,10 +180,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--delay", type=int, default=0, help="lookahead probe: enter N bars after the signal")
     ap.add_argument("--holdout", default=None, help="config label to run once on the holdout period")
-    ap.add_argument("--assets", nargs="+", default=list(CRYPTO), help=f"subset of {list(MARKETS)} or 'all'")
+    ap.add_argument("--assets", nargs="+", default=list(CRYPTO),
+                    help=f"subset of {list(MARKETS)}, or one of: all, core, new")
+    ap.add_argument("--config", default=None, help="run only this config label (full in-sample period)")
     args = ap.parse_args()
 
-    assets = list(MARKETS) if args.assets == ["all"] else args.assets
+    groups = {"all": list(MARKETS), "core": list(CORE), "new": list(NEW)}
+    assets = groups[args.assets[0]] if len(args.assets) == 1 and args.assets[0] in groups else args.assets
     # An override has no funding records (first record at 2**62), so its rate applies to every hour.
     data = {a: (load_cache(a, "1d"),
                 ([2**62], [0.0], FUNDING_OVERRIDE[a]) if a in FUNDING_OVERRIDE else funding_series(MARKETS[a][0]))
@@ -181,7 +194,7 @@ def main():
     first = min(bars[0]["t"] for bars, _ in data.values())
     f = lambda ms_: datetime.fromtimestamp(ms_ / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
 
-    cfgs = [c for c in CONFIGS if args.holdout is None or c.label == args.holdout]
+    cfgs = [c for c in CONFIGS if c.label in (args.holdout or args.config or c.label,)]
     if not cfgs:
         sys.exit(f"unknown config {args.holdout!r}")
     rows = []
