@@ -133,8 +133,8 @@ def main():
         parts.append(_va_runs(fib, fib._run_simulation_fib, fib_bias, asset, cfgs, compare_old=True))
 
     # ORB on SP500: or_extreme only (retest_low is dead after the 2026-09-30 lookahead fix)
-    # Fee: backtest_results_orb_lookahead_fix.md puts live xyz:SP500 at ~$5.30 per round trip on
-    # ~4 units (~0.02% of notional), far below HL's crypto taker rate. Both are shown.
+    # Fee: live xyz:SP500 fills (344, Jun–Nov 2026) are all taker at 0.0086%/side = 0.0173% round
+    # trip, a fifth of HL's crypto taker rate. The crypto rate is shown for comparison.
     c5, c4 = load_cache("xyz:SP500", "5m"), load_cache("xyz:SP500", "4h")
     orb_cfgs = [
         orb.ORBConfig(sl_buffer=0.10, slope_threshold=0.0002, tp_mode="tp2_swing", entry_mode="retest",
@@ -146,7 +146,7 @@ def main():
     ]
     rows = []
     for cfg in orb_cfgs:
-        for fee, tag in ((0.0, "gross"), (0.0002, "net 0.02% RT (est. live xyz)"), (0.000864, "net 0.0864% RT (HL crypto)")):
+        for fee, tag in ((0.0, "gross"), (0.000173, "net 0.0173% RT (measured xyz)"), (0.000864, "net 0.0864% RT (HL crypto)")):
             orb.FEE_RT = fee
             trades = orb._run_config(cfg, c5, c4)
             log = [(int(datetime(t.day.year, t.day.month, t.day.day, tzinfo=timezone.utc).timestamp() * 1000),

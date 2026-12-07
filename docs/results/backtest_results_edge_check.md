@@ -1,6 +1,6 @@
 # Edge check — ZZ / MS / Fib / ORB, net of fees
 
-Run: 2026-12-07 14:58 UTC. R per trade, ZZ/MS fee = 0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.
+Run: 2026-12-07 15:10 UTC. R per trade, ZZ/MS fee = 0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.
 
 ### MS — SOL
 
@@ -118,11 +118,11 @@ Data: 2024-12-09 → 2026-12-07
 | Config | N | Win% | TotalR | AvgR | MaxDD | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 | 2026-H2 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | tp2_swing/retest/or_extreme SL=10% slope≥0.02% [LIVE] — gross | 238 | 66% | +70.7 | +0.297 | -5.7 | 6T +2.2 | 54T +21.9 | 62T +6.8 | 64T +22.4 | 52T +17.4 |
-| tp2_swing/retest/or_extreme SL=10% slope≥0.02% [LIVE] — net 0.02% RT (est. live xyz) | 238 | 66% | +51.2 | +0.215 | -9.7 | 6T +1.7 | 54T +18.0 | 62T +0.4 | 64T +17.7 | 52T +13.3 |
+| tp2_swing/retest/or_extreme SL=10% slope≥0.02% [LIVE] — net 0.0173% RT (measured xyz) | 238 | 66% | +53.8 | +0.226 | -9.1 | 6T +1.8 | 54T +18.5 | 62T +1.3 | 64T +18.3 | 52T +13.9 |
 | tp2_swing/retest/or_extreme SL=10% slope≥0.02% [LIVE] — net 0.0864% RT (HL crypto) | 238 | 55% | -13.5 | -0.057 | -29.7 | 6T +0.2 | 54T +5.0 | 62T -20.8 | 64T +2.2 | 52T -0.1 |
 | fixed_rr/retest/or_extreme SL=10% slope≥0.02% — gross | 238 | 58% | +67.1 | +0.282 | -7.8 | 6T +5.8 | 54T +18.9 | 62T +5.8 | 64T +24.6 | 52T +12.0 |
-| fixed_rr/retest/or_extreme SL=10% slope≥0.02% — net 0.02% RT (est. live xyz) | 238 | 56% | +47.6 | +0.200 | -9.4 | 6T +5.3 | 54T +14.9 | 62T -0.5 | 64T +19.9 | 52T +8.0 |
+| fixed_rr/retest/or_extreme SL=10% slope≥0.02% — net 0.0173% RT (measured xyz) | 238 | 56% | +50.3 | +0.211 | -9.1 | 6T +5.4 | 54T +15.5 | 62T +0.3 | 64T +20.5 | 52T +8.5 |
 | fixed_rr/retest/or_extreme SL=10% slope≥0.02% — net 0.0864% RT (HL crypto) | 238 | 50% | -17.1 | -0.072 | -34.4 | 6T +3.8 | 54T +1.9 | 62T -21.8 | 64T +4.4 | 52T -5.5 |
 | trail/retest/or_extreme SL=10% slope≥0.02% — gross | 238 | 76% | +42.6 | +0.179 | -5.6 | 6T +3.4 | 54T +11.4 | 62T +2.5 | 64T +17.8 | 52T +7.4 |
-| trail/retest/or_extreme SL=10% slope≥0.02% — net 0.02% RT (est. live xyz) | 238 | 76% | +23.1 | +0.097 | -9.5 | 6T +2.9 | 54T +7.5 | 62T -3.9 | 64T +13.2 | 52T +3.3 |
+| trail/retest/or_extreme SL=10% slope≥0.02% — net 0.0173% RT (measured xyz) | 238 | 76% | +25.7 | +0.108 | -8.8 | 6T +3.0 | 54T +8.0 | 62T -3.0 | 64T +13.8 | 52T +3.9 |
 | trail/retest/or_extreme SL=10% slope≥0.02% — net 0.0864% RT (HL crypto) | 238 | 58% | -41.6 | -0.175 | -47.4 | 6T +1.4 | 54T -5.5 | 62T -25.1 | 64T -2.3 | 52T -10.2 |

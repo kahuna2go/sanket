@@ -63,9 +63,9 @@ _PRESESSION = 9.0           # 09:00 ET — 4H bias evaluation cutoff
 # Weekends: S&P futures don't trade meaningfully Sat/Sun; skip.
 _SKIP_WEEKDAYS = {5, 6}     # Saturday=5, Sunday=6
 
-# Taker fee, entry + exit, as a fraction of notional. HL base tier is 0.0432%/side;
-# HIP-3 (xyz:) markets may charge more.
-FEE_RT = 0.000864
+# Taker fee, entry + exit, as a fraction of notional: xyz:SP500 live fills are 0.0086%/side.
+# HL crypto perps are 0.0432%/side (0.000864) — set that for non-HIP-3 assets.
+FEE_RT = 0.000173
 
 
 def _ethour(ts_ms: int) -> float:
