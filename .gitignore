@@ -31,4 +31,5 @@ decisions.jsonl
 thesis_history.json
 
 # Cached candle data for backtesting
-data/candles/logs/heartbeat_*
+data/candles/
+logs/heartbeat_*
