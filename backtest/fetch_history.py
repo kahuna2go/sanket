@@ -635,6 +635,45 @@ async def fetch_all(hl: HyperliquidAPI, asset: str, interval: str, years: int) -
     return candles, "hyperliquid (limited)"
 
 
+def fetch_funding_hl(asset: str, start_ms: int) -> list:
+    """Hourly Hyperliquid funding rates since start_ms → [{"t": ms, "rate": float}]."""
+    from hyperliquid.info import Info
+    from hyperliquid.utils import constants
+    info = Info(constants.MAINNET_API_URL, skip_ws=True)
+    out, t, end = {}, start_ms, int(time.time() * 1000)
+    while t < end:
+        rows = info.funding_history(asset, t, end)
+        if not rows:
+            break
+        for r in rows:
+            out[r["time"]] = float(r["fundingRate"])
+        nt = max(r["time"] for r in rows) + 1
+        if nt <= t:
+            break
+        t = nt
+        time.sleep(0.2)
+    return [{"t": k, "rate": v} for k, v in sorted(out.items())]
+
+
+def fetch_funding_binance(asset: str, start_ms: int) -> list:
+    """8-hourly Binance USDT-perp funding rates since start_ms → [{"t": ms, "rate": float}]."""
+    symbol = BINANCE_SYMBOLS[asset]
+    out, t, end, ctx = {}, start_ms, int(time.time() * 1000), _ssl_ctx()
+    while t < end:
+        url = f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={symbol}&startTime={t}&limit=1000"
+        with urllib.request.urlopen(url, timeout=15, context=ctx) as resp:
+            rows = json.loads(resp.read())
+        if not rows:
+            break
+        for r in rows:
+            out[int(r["fundingTime"])] = float(r["fundingRate"])
+        nt = int(rows[-1]["fundingTime"]) + 1
+        if nt <= t or len(rows) < 1000:
+            break
+        t = nt
+    return [{"t": k, "rate": v} for k, v in sorted(out.items())]
+
+
 async def main_async(assets: list[str], intervals: list[str], years: int, force: bool):
     hl = HyperliquidAPI()
     await hl.get_meta_and_ctxs()
