@@ -1,6 +1,6 @@
 # Edge check — ZZ / MS / Fib / ORB, net of fees
 
-Run: 2026-12-07 14:56 UTC. R per trade, ZZ/MS fee = 0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.
+Run: 2026-12-07 14:58 UTC. R per trade, ZZ/MS fee = 0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.
 
 ### MS — SOL
 
@@ -67,12 +67,12 @@ Data: 2024-12-07 → 2026-12-07
 
 Data: 2024-12-07 → 2026-12-07
 
-| Config | N | Win% | TotalR | AvgR | MaxDD |  |
-|---|---|---|---|---|---|
-| dev=3% no filters — old (lookahead, no fees) | 0 | — | — | — | — |  |
-| dev=3% no filters — **fixed, net** | 0 | — | — | — | — |  |
-| dev=3% + RVOL≥1.2 + Session — old (lookahead, no fees) | 0 | — | — | — | — |  |
-| dev=3% + RVOL≥1.2 + Session — **fixed, net** | 0 | — | — | — | — |  |
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 | 2026-H2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dev=3% no filters — old (lookahead, no fees) | 125 | 29% | +30.6 | +0.245 | -17.5 | 5T -0.8 | 36T +9.0 | 35T +7.7 | 46T +13.6 | 3T +1.2 |
+| dev=3% no filters — **fixed, net** | 115 | 29% | +10.4 | +0.090 | -18.7 | 4T -0.3 | 35T -2.6 | 30T +5.7 | 43T +2.0 | 3T +5.6 |
+| dev=3% + RVOL≥1.2 + Session — old (lookahead, no fees) | 59 | 31% | +47.1 | +0.798 | -10.9 | 4T +1.6 | 20T +16.7 | 13T +21.4 | 21T +0.3 | 1T +7.0 |
+| dev=3% + RVOL≥1.2 + Session — **fixed, net** | 50 | 28% | +16.8 | +0.335 | -9.5 | 4T -4.9 | 17T +11.0 | 11T -2.2 | 17T +5.2 | 1T +7.7 |
 
 ### FIB — SOL
 

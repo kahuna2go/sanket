@@ -65,7 +65,7 @@ def _va_runs(mod, sim, bias_fn, asset: str, configs, compare_old: bool) -> str:
     c5, c1 = load_cache(asset, "5m"), load_cache(asset, "1h")
     rows = []
     for cfg in configs:
-        bias = bias_fn(c1, cfg)
+        bias = bias_fn(asset, c1, cfg)
         shifted = [{**b, "t": b["t"] + _1H} for b in bias]
         if compare_old:
             mod.FEE_RT = 0.0
@@ -83,15 +83,15 @@ def main():
 
     # MS: bias doesn't depend on config → compute once per asset
     ms_bias_cache = {}
-    def ms_bias(c1, cfg):
-        key = id(c1)
+    def ms_bias(asset, c1, cfg):
+        key = asset
         if key not in ms_bias_cache:
             ms_bias_cache[key] = ms._compute_bias(c1)
         return ms_bias_cache[key]
 
     zz_bias_cache = {}
-    def zz_bias(c1, cfg):
-        key = (id(c1), cfg.deviation_pct)
+    def zz_bias(asset, c1, cfg):
+        key = (asset, cfg.deviation_pct)
         if key not in zz_bias_cache:
             zz_bias_cache[key] = zz._compute_bias_zz(c1, cfg.deviation_pct)
         return zz_bias_cache[key]
@@ -112,8 +112,8 @@ def main():
         parts.append(_va_runs(zz, zz._run_simulation_zz, zz_bias, asset, cfgs, compare_old=True))
 
     fib_bias_cache = {}
-    def fib_bias(c1, cfg):
-        key = (id(c1), cfg.deviation_pct)
+    def fib_bias(asset, c1, cfg):
+        key = (asset, cfg.deviation_pct)
         if key not in fib_bias_cache:
             fib_bias_cache[key] = fib._compute_bias_fib(c1, cfg.deviation_pct)
         return fib_bias_cache[key]
