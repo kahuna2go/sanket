@@ -503,7 +503,8 @@ def _run_simulation(
                 d_timeout += 1; state = "IDLE"
             elif sweep_type == "bull" and bar["close"] > choch_target:
                 if cfg.fvg_tf == "15m" and candles_15m:
-                    disp = candles_15m[sweep_bar_idx // 3 : i // 3 + 1]
+                    # Group from the sweep bar, complete 15m groups only — as live smc.py does.
+                    disp = _resample(candles_5m[sweep_bar_idx:i + 1], 3)
                 else:
                     disp = candles_5m[sweep_bar_idx:i + 1]
                 fvg = _find_bullish_fvg(disp)
@@ -515,7 +516,8 @@ def _run_simulation(
                     d_no_fvg += 1; state = "IDLE"
             elif sweep_type == "bear" and bar["close"] < choch_target:
                 if cfg.fvg_tf == "15m" and candles_15m:
-                    disp = candles_15m[sweep_bar_idx // 3 : i // 3 + 1]
+                    # Group from the sweep bar, complete 15m groups only — as live smc.py does.
+                    disp = _resample(candles_5m[sweep_bar_idx:i + 1], 3)
                 else:
                     disp = candles_5m[sweep_bar_idx:i + 1]
                 fvg = _find_bearish_fvg(disp)
