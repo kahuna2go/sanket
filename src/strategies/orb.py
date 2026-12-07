@@ -20,6 +20,7 @@ Exit (tp2_swing — backtest/run_backtest_orb.py):
 import asyncio
 import json
 import logging
+import os
 import pathlib
 from datetime import datetime, timezone, date
 from zoneinfo import ZoneInfo
@@ -109,7 +110,10 @@ class Orb:
             self.hl.register_perp_dexs(["xyz"])
         except Exception as e:
             logging.warning("[ORB] HIP-3 meta pre-fetch failed: %s", e)
+        heartbeat = os.getenv("HEARTBEAT_FILE")
         while True:
+            if heartbeat:
+                pathlib.Path(heartbeat).touch()
             try:
                 await self._cycle()
             except Exception as e:

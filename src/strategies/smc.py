@@ -21,6 +21,8 @@ Warm-up on startup: replays last 200 5M bars to reconstruct any in-flight
 
 import asyncio
 import logging
+import os
+import pathlib
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from src.utils import trade_log
@@ -291,7 +293,10 @@ class Smc:
     async def run(self):
         logging.info("%s Starting. risk=$%.0f dry_run=%s", self._tag, self._risk_usdc, self.dry_run)
         await self._warm_up()
+        heartbeat = os.getenv("HEARTBEAT_FILE")
         while True:
+            if heartbeat:
+                pathlib.Path(heartbeat).touch()
             try:
                 await self._cycle()
             except Exception as e:

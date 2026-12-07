@@ -18,6 +18,7 @@ import os
 import pathlib
 import signal
 import sys
+import time
 from collections import deque
 
 from aiohttp import web
@@ -139,7 +140,8 @@ async def _start(name: str, extra_env: dict | None = None, args: list[str] | Non
     await _kill_port(s["port"])
     import certifi
     ca = certifi.where()
-    env = {**os.environ, "API_PORT": str(s["port"]), "SSL_CERT_FILE": ca, "WEBSOCKET_CLIENT_CA_BUNDLE": ca}
+    env = {**os.environ, "API_PORT": str(s["port"]), "SSL_CERT_FILE": ca, "WEBSOCKET_CLIENT_CA_BUNDLE": ca,
+           "HEARTBEAT_FILE": str(_heartbeat_file(name))}
     if extra_env:
         env.update(extra_env)
 
@@ -154,6 +156,7 @@ async def _start(name: str, extra_env: dict | None = None, args: list[str] | Non
         cwd=str(pathlib.Path(__file__).parent.parent),
     )
     s["proc"] = proc
+    s["started_at"] = time.time()
     asyncio.ensure_future(_read_logs(name, proc))
     return {"ok": True, "pid": proc.pid}
 
@@ -169,6 +172,106 @@ async def _stop(name: str):
     except asyncio.TimeoutError:
         proc.kill()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Watchdog: alarms via ntfy.sh for hung strategies and a missing API wallet
+# ---------------------------------------------------------------------------
+
+_HEARTBEAT_STRATEGIES = ("orb", "smc")  # strategies whose run loop touches HEARTBEAT_FILE
+_HEARTBEAT_MAX_AGE = 15 * 60            # seconds without a loop iteration = hung
+_WALLET_CHECK_INTERVAL = 60 * 60
+_WALLET_EXPIRY_WARN = 7 * 24 * 3600
+_active_alarms: set[str] = set()
+
+
+def _heartbeat_file(name: str) -> pathlib.Path:
+    return _ROOT / "logs" / f"heartbeat_{name}"
+
+
+async def _notify(title: str, message: str):
+    logging.warning("ALARM: %s — %s", title, message)
+    topic = os.getenv("NTFY_TOPIC")
+    if not topic:
+        logging.warning("NTFY_TOPIC not set — alarm not pushed")
+        return
+    import aiohttp as _aio
+    try:
+        async with _aio.ClientSession() as sess:
+            async with sess.post(f"https://ntfy.sh/{topic}", data=message.encode(),
+                                 headers={"Title": title, "Priority": "high"},
+                                 timeout=_aio.ClientTimeout(total=10)) as r:
+                if r.status != 200:
+                    logging.error("ntfy push failed: HTTP %s", r.status)
+    except Exception as e:
+        logging.error("ntfy push failed: %s", e)
+
+
+async def _set_alarm(key: str, active: bool, title: str, message: str):
+    """Push once when a condition becomes active; re-arm once it clears."""
+    if active and key not in _active_alarms:
+        _active_alarms.add(key)
+        await _notify(title, message)
+    elif not active:
+        _active_alarms.discard(key)
+
+
+async def _check_heartbeats():
+    now = time.time()
+    for name in _HEARTBEAT_STRATEGIES:
+        if not _is_running(name):
+            continue
+        hb = _heartbeat_file(name)
+        last = max(_strategies[name]["started_at"], hb.stat().st_mtime if hb.exists() else 0)
+        if now - last > _HEARTBEAT_MAX_AGE:
+            minutes = int((now - last) / 60)
+            await _notify(f"Sanket: {name} hung - restarting",
+                          f"{name}: no loop iteration for {minutes} min. Restarting.")
+            await _stop(name)
+            await _start(name, extra_env={"STRATEGY": name})
+
+
+async def _check_api_wallet():
+    """Alarm if the agent wallet is no longer approved on Hyperliquid, or expires soon."""
+    import aiohttp as _aio
+    from eth_account import Account
+    key = os.getenv("HYPERLIQUID_PRIVATE_KEY")
+    master = os.getenv("HYPERLIQUID_VAULT_ADDRESS")
+    if not key or not master:
+        return  # no agent wallet in use
+    agent = Account.from_key(key).address.lower()
+    testnet = os.getenv("HYPERLIQUID_NETWORK", "mainnet").lower() == "testnet"
+    url = "https://api.hyperliquid-testnet.xyz/info" if testnet else "https://api.hyperliquid.xyz/info"
+    try:
+        async with _aio.ClientSession() as sess:
+            async with sess.post(url, json={"type": "extraAgents", "user": master},
+                                 timeout=_aio.ClientTimeout(total=15)) as r:
+                agents = await r.json()
+    except Exception as e:
+        logging.warning("API wallet check failed: %s", e)
+        return
+    match = next((a for a in agents if a["address"].lower() == agent), None)
+    await _set_alarm("wallet_missing", match is None, "Sanket: API wallet not approved",
+                     f"API wallet {agent} is not approved on Hyperliquid — every order is rejected. "
+                     "Approve a new one at app.hyperliquid.xyz/API, put its key in .env, recreate the container.")
+    if match is None:
+        return
+    remaining = match["validUntil"] / 1000 - time.time()
+    await _set_alarm("wallet_expiring", remaining < _WALLET_EXPIRY_WARN, "Sanket: API wallet expires soon",
+                     f"API wallet {agent} expires in {remaining / 86400:.1f} days. Approve a new one before then.")
+
+
+async def _watchdog():
+    last_wallet_check = 0.0
+    while True:
+        try:
+            await _check_heartbeats()
+            if time.time() - last_wallet_check > _WALLET_CHECK_INTERVAL:
+                last_wallet_check = time.time()
+                await _check_api_wallet()
+        except Exception as e:
+            logging.error("watchdog error: %s", e, exc_info=True)
+        await asyncio.sleep(60)
 
 
 # ---------------------------------------------------------------------------
@@ -412,6 +515,7 @@ async def main():
             logging.info("Auto-started %s (pid=%s)", name, result.get("pid"))
         else:
             logging.error("Auto-start failed for %s: %s", name, result.get("error"))
+    asyncio.ensure_future(_watchdog())
     try:
         await asyncio.Event().wait()  # run forever
     finally:
