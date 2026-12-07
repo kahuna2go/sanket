@@ -80,3 +80,86 @@ Data: 2026-06-07 → today (HOLDOUT). Net of fee 0.0864% RT, 0.02%/side stop sli
 
 - **Funding extremes: NO EDGE.** All 4 configs are negative net in-sample (−0.04 to −0.21R/trade, 170–658 trades). Fading extreme funding on BTC/ETH/SOL does not pay, even counting the funding collected.
 - **Daily trend following: INCONCLUSIVE, leaning positive.** It is clearly positive in-sample (20/10 long-only: 100T, +2.0R/trade; 20/10 long+short: 183T, +1.06R/trade), and the result survives the delay probe. But 2020-H2 alone is over half of the R, which fails the concentration rule. Since 2022, 20/10 long-only is 81T, +0.34R/trade, and the last 2 half-years before the holdout are negative (−3.5R, −6.4R). The holdout is positive (8T, +3.1R) but far too small to confirm anything. Trend following pays through rare large trends, so the R comes in bursts with long flat or losing stretches. That is expected for this strategy type, not an artifact, but it is unproven at the size of edge that recent years show.
+
+---
+
+# Multi-market daily trend (2026-12-07)
+
+The same 4 Donchian configs and the same selection rule, run on 7 HL markets: BTC, ETH and SOL (Binance daily) plus the HIP-3 perps xyz:SP500, xyz:CL, xyz:SILVER and xyz:GOLD, using the ETFs SPY, USO, SLV and GLD as daily price proxies from 2015. Fees are taker rates measured from live fills (0.0173% RT for SP500/CL/SILVER, 0.1728% for GOLD, 0.0864% for crypto). HIP-3 funding is HL hourly since listing (Dec 2025 – Mar 2026) and the market's mean rate before that: SP500 −0.3% p.a., CL −15.5%, SILVER +9.7%, GOLD +8.3%. Configs tried for daily trend overall: 8 (4 on crypto, the same 4 on all markets).
+
+Command: `python -m backtest.run_backtest_trend --assets all [--delay 1 | --holdout "55/20 long-only"]`
+
+## Validation
+
+| Step | Verdict |
+|---|---|
+| 1 Lookahead | PASS. Delay probe +1 day: chosen config +1.57 → +1.49R/trade (pooled 166 → 161T). |
+| 2 Stuck states | PASS. No wait states, and 17 of 23 half-years have trades and are positive. |
+| 3 Costs | PASS. Per-market measured taker fee, 0.02%/side stop slippage, and funding while held. |
+| 4 Data parity | CAVEAT. ETFs and Binance spot stand in for HL perps. ETF closes are at 16:00 ET, crypto closes at 00:00 UTC. HIP-3 funding before listing is assumed. USO holds front-month futures and includes roll yield, and how closely xyz:CL tracks that is unverified. |
+| 5 Statistics | PASS on the GO bar: N=166, +1.57R/trade, the largest half-year (2020-H2) is 34% of R, and the last 4 full half-years are all positive. The 5 best trades are 67% of R; without them it is +0.53R/trade. |
+| 6 Live parity | N/A (never live). |
+
+## In-sample (all markets)
+
+
+Data: 2015-01-02 → 2026-06-07 (in-sample). Net of per-market taker fee, 0.02%/side stop slippage, funding.
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2015-H1 | 2015-H2 | 2016-H1 | 2016-H2 | 2017-H1 | 2017-H2 | 2018-H1 | 2018-H2 | 2019-H1 | 2019-H2 | 2020-H1 | 2020-H2 | 2021-H1 | 2021-H2 | 2022-H1 | 2022-H2 | 2023-H1 | 2023-H2 | 2024-H1 | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20/10 long+short — BTC | 64 | 41% | +84.3 | +1.316 | -6.7 | — | — | — | — | — | — | — | — | — | — | 4T +4.1 | 3T +67.7 | 2T -0.8 | 6T +1.5 | 5T +3.5 | 6T -5.4 | 7T +6.4 | 4T -0.5 | 5T +4.6 | 5T +3.1 | 4T +0.1 | 8T -4.5 | 5T +4.5 |
+| 20/10 long+short — ETH | 61 | 39% | +53.4 | +0.876 | -9.8 | — | — | — | — | — | — | — | — | — | — | 4T +5.8 | 2T +38.0 | 2T +5.3 | 6T +1.2 | 3T +3.3 | 8T -6.6 | 5T +1.6 | 6T -1.0 | 5T +1.2 | 4T +1.6 | 6T -1.0 | 6T +1.0 | 4T +3.1 |
+| 20/10 long+short — SOL | 58 | 40% | +55.6 | +0.959 | -8.0 | — | — | — | — | — | — | — | — | — | — | — | 2T +0.1 | 4T +27.4 | 4T +15.0 | 4T +4.2 | 5T -2.7 | 7T -1.7 | 4T +20.7 | 6T -2.0 | 5T -1.3 | 6T -2.1 | 6T -1.2 | 5T -0.8 |
+| 20/10 long+short — SPY | 99 | 33% | -2.6 | -0.026 | -10.4 | 6T -5.1 | 4T -0.9 | 4T +0.2 | 4T +0.5 | 4T -0.8 | 3T +6.0 | 5T -4.4 | 4T -2.3 | 6T -1.0 | 4T +0.8 | 3T +5.6 | 4T -1.0 | 4T -1.6 | 5T -1.2 | 4T -0.5 | 4T +2.6 | 6T -1.1 | 4T +0.6 | 4T +4.8 | 5T -3.1 | 5T +0.0 | 5T -2.5 | 2T +1.8 |
+| 20/10 long+short — USO | 99 | 31% | +15.3 | +0.155 | -14.5 | 4T -2.5 | 5T +4.6 | 4T -2.0 | 5T -0.3 | 6T -4.5 | 4T +4.3 | 5T -2.8 | 4T +2.3 | 2T +4.5 | 7T -6.9 | 4T +10.6 | 3T +3.9 | 3T +0.0 | 6T +3.1 | 2T -0.8 | 7T -5.8 | 6T -5.7 | 3T +3.1 | 5T -0.1 | 4T -0.6 | 4T -1.0 | 4T -3.5 | 2T +15.4 |
+| 20/10 long+short — SLV | 108 | 29% | -5.3 | -0.049 | -22.6 | 5T -1.2 | 5T -1.6 | 5T +2.5 | 6T -4.0 | 6T +0.2 | 5T -2.0 | 5T +1.3 | 2T -0.0 | 5T -3.6 | 4T +1.9 | 5T +10.2 | 4T -3.2 | 5T -3.9 | 7T -3.5 | 4T +1.2 | 5T -2.4 | 4T +0.5 | 6T -5.2 | 4T +0.2 | 5T -3.4 | 4T -1.5 | 2T +15.1 | 5T -2.6 |
+| 20/10 long+short — GLD | 103 | 30% | -4.1 | -0.040 | -19.5 | 5T -3.6 | 5T +0.8 | 6T -1.2 | 4T -0.8 | 6T -3.3 | 5T +0.1 | 2T +5.3 | 4T -1.3 | 3T +7.3 | 4T -1.9 | 2T +2.7 | 3T -2.9 | 6T -1.8 | 6T -5.9 | 4T -2.0 | 4T +2.7 | 3T +1.7 | 6T -5.1 | 5T +1.0 | 6T -3.6 | 6T -1.2 | 4T +10.3 | 4T -1.2 |
+| **20/10 long+short — pooled** | 592 | 34% | +196.7 | +0.332 | -27.4 | 20T -12.4 | 19T +2.9 | 19T -0.6 | 19T -4.7 | 22T -8.4 | 17T +8.4 | 17T -0.6 | 14T -1.4 | 16T +7.1 | 19T -6.0 | 22T +39.0 | 21T +102.6 | 26T +24.7 | 40T +10.2 | 26T +8.8 | 39T -17.6 | 38T +1.6 | 33T +12.6 | 34T +9.7 | 34T -7.3 | 35T -6.7 | 35T +14.7 | 27T +20.1 |
+| 20/10 long-only — BTC | 36 | 42% | +83.0 | +2.307 | -6.2 | — | — | — | — | — | — | — | — | — | — | 3T +2.0 | 2T +68.2 | 1T -1.2 | 3T +2.3 | 2T -1.0 | 4T -4.1 | 4T +9.4 | 2T +1.7 | 2T +5.7 | 4T +4.0 | 1T +1.2 | 4T -3.1 | 4T -2.0 |
+| 20/10 long-only — ETH | 34 | 47% | +53.5 | +1.573 | -4.5 | — | — | — | — | — | — | — | — | — | — | 3T +5.7 | 2T +38.0 | 1T +5.1 | 2T +2.3 | 1T -0.5 | 4T -1.7 | 3T +3.5 | 3T +1.7 | 3T +1.2 | 3T -0.2 | 2T -0.1 | 4T +0.8 | 3T -2.4 |
+| 20/10 long-only — SOL | 30 | 40% | +63.2 | +2.107 | -4.4 | — | — | — | — | — | — | — | — | — | — | — | — | 2T +33.5 | 2T +16.3 | 1T -0.3 | 3T -3.0 | 4T -0.4 | 3T +21.4 | 4T -1.5 | 3T +0.4 | 2T -0.3 | 3T -1.1 | 3T -1.9 |
+| 20/10 long-only — SPY | 57 | 44% | +19.5 | +0.341 | -3.0 | 3T -2.0 | 1T +0.3 | 2T +1.2 | 3T +1.5 | 4T -0.8 | 2T +7.0 | 2T -1.5 | 1T -0.2 | 4T +1.0 | 2T +3.2 | 2T +0.2 | 2T +0.8 | 4T -1.6 | 3T +0.8 | 1T -0.5 | 2T +1.0 | 5T +0.0 | 1T +2.4 | 3T +5.4 | 3T -0.9 | 2T +0.9 | 4T -1.5 | 1T +2.7 |
+| 20/10 long-only — USO | 50 | 44% | +28.9 | +0.578 | -5.3 | 2T -0.4 | 2T -1.9 | 2T +0.5 | 3T +0.2 | 2T -1.8 | 4T +4.3 | 3T -0.5 | 2T -1.3 | 1T +3.0 | 5T -4.6 | 1T +1.5 | 1T +6.0 | 2T +1.1 | 2T +7.4 | 1T +0.2 | 3T -2.9 | 3T -2.4 | 1T +4.5 | 3T +1.5 | 2T +0.5 | 2T -0.3 | 1T -1.0 | 2T +15.4 |
+| 20/10 long-only — SLV | 57 | 26% | +2.4 | +0.043 | -12.8 | 2T -2.3 | 2T -1.6 | 4T +3.2 | 2T -2.1 | 3T -1.5 | 3T -1.8 | 2T -2.1 | 1T +0.9 | 3T -3.4 | 3T +1.6 | 3T +10.4 | 2T -1.3 | 3T -3.4 | 3T -2.3 | 2T -1.5 | 3T -0.4 | 1T +1.3 | 3T -3.1 | 3T +1.2 | 2T -1.8 | 3T -0.3 | 2T +15.1 | 2T -2.5 |
+| 20/10 long-only — GLD | 55 | 33% | +8.1 | +0.147 | -10.5 | 2T -2.7 | 3T -2.8 | 4T +2.0 | 1T -1.2 | 3T -1.8 | 3T +1.0 | 1T -1.2 | 2T +0.7 | 2T +7.9 | 1T +0.3 | 2T +2.7 | 1T -1.8 | 2T -0.1 | 4T -4.1 | 3T -2.7 | 2T +1.3 | 1T +0.9 | 4T -4.0 | 2T +4.1 | 4T -1.6 | 4T +1.0 | 3T +11.5 | 1T -1.3 |
+| **20/10 long-only — pooled** | 319 | 39% | +258.6 | +0.811 | -18.6 | 9T -7.3 | 8T -6.0 | 12T +6.9 | 9T -1.6 | 12T -6.0 | 12T +10.6 | 8T -5.3 | 6T +0.1 | 10T +8.5 | 11T +0.5 | 14T +22.5 | 10T +110.0 | 15T +33.5 | 19T +22.7 | 11T -6.3 | 21T -9.9 | 21T +12.4 | 17T +24.7 | 20T +17.7 | 21T +0.3 | 16T +2.0 | 21T +20.7 | 16T +7.9 |
+| 55/20 long+short — BTC | 35 | 37% | +40.8 | +1.165 | -5.7 | — | — | — | — | — | — | — | — | — | — | 4T -2.9 | 2T +38.8 | 1T +0.1 | 4T -0.9 | 2T +2.8 | 2T -2.0 | 5T +0.7 | 3T -0.3 | 1T +1.4 | 2T +3.6 | 2T -0.3 | 3T -0.4 | 4T +0.1 |
+| 55/20 long+short — ETH | 29 | 41% | +59.2 | +2.040 | -3.8 | — | — | — | — | — | — | — | — | — | — | 3T -2.9 | 2T +45.7 | — | 2T -0.0 | 3T +2.6 | 3T -2.6 | 3T +0.5 | 3T +9.8 | 1T -1.2 | 2T +1.8 | 2T +1.2 | 2T +4.3 | 3T +0.1 |
+| 55/20 long+short — SOL | 30 | 33% | +70.5 | +2.350 | -7.4 | — | — | — | — | — | — | — | — | — | — | — | 2T -2.0 | 1T +42.3 | 1T +17.6 | 3T +2.7 | 2T -1.1 | 3T +0.4 | 3T +17.7 | 2T -1.1 | 2T -0.0 | 5T -4.4 | 3T -0.7 | 3T -1.0 |
+| 55/20 long+short — SPY | 55 | 33% | -3.3 | -0.060 | -10.7 | 2T -2.0 | 2T -0.9 | 3T -2.0 | 3T +2.5 | 1T +0.5 | 1T +4.3 | 2T -2.0 | 4T -2.9 | 4T -3.2 | 1T +1.5 | 3T +1.3 | 1T +1.0 | 3T +0.9 | 2T -1.0 | 2T -0.1 | 3T -3.0 | 4T -1.4 | 2T +4.2 | 2T -0.2 | 2T -0.3 | 4T +1.4 | 2T -2.0 | 2T +0.3 |
+| 55/20 long+short — USO | 49 | 31% | +30.9 | +0.632 | -11.5 | 1T -0.6 | 2T +3.6 | 1T +0.3 | 3T -2.6 | 3T -3.3 | 2T +3.6 | 2T -0.7 | 2T +1.4 | 2T +1.1 | 2T -1.7 | 1T +14.6 | 5T +1.6 | 2T -0.6 | 3T -0.3 | 1T +9.8 | 3T -3.2 | 2T -3.2 | 2T +1.5 | 2T -0.1 | 1T -1.2 | 5T -4.7 | 1T -0.7 | 1T +16.3 |
+| 55/20 long+short — SLV | 50 | 22% | +14.1 | +0.283 | -16.9 | 1T -1.1 | 4T -3.7 | 2T +3.2 | 2T -0.9 | 2T -1.6 | 3T -3.0 | 1T -1.1 | 2T +2.9 | 2T -1.1 | 2T +1.1 | 3T +8.2 | 1T -1.1 | 3T -3.1 | 4T -3.0 | 2T +1.6 | 3T -1.6 | 3T -3.4 | 2T -2.1 | 1T +2.2 | 4T -4.6 | 2T +27.3 | — | 1T -1.0 |
+| 55/20 long+short — GLD | 46 | 30% | +20.3 | +0.441 | -15.8 | — | 3T +0.8 | 2T +2.3 | 2T +1.3 | 3T -3.7 | 3T -3.4 | 2T +3.3 | 1T +0.8 | 2T +5.6 | 1T -0.7 | 3T -1.8 | 1T -1.0 | 2T -0.5 | 2T -2.3 | 2T -0.5 | 4T -1.2 | 2T -1.9 | 5T -5.8 | 1T +3.5 | 2T -0.6 | 1T +6.9 | 1T +18.4 | 1T +0.9 |
+| **55/20 long+short — pooled** | 294 | 32% | +232.5 | +0.791 | -31.7 | 4T -3.7 | 11T -0.2 | 8T +3.9 | 10T +0.4 | 9T -8.1 | 9T +1.5 | 7T -0.5 | 9T +2.1 | 10T +2.4 | 6T +0.3 | 17T +16.6 | 14T +83.0 | 12T +39.1 | 18T +10.0 | 15T +18.8 | 20T -14.8 | 22T -8.3 | 20T +24.9 | 10T +4.5 | 15T -1.4 | 21T +27.4 | 12T +19.0 | 15T +15.7 |
+| 55/20 long-only — BTC | 21 | 29% | +39.5 | +1.879 | -5.3 | — | — | — | — | — | — | — | — | — | — | 3T -3.6 | 2T +38.8 | — | 3T -1.7 | 1T -1.1 | — | 4T +1.7 | 1T +1.8 | 1T +1.4 | 1T +4.6 | 1T +0.7 | 2T -1.9 | 2T -1.4 |
+| 55/20 long-only — ETH | 17 | 47% | +57.3 | +3.372 | -2.7 | — | — | — | — | — | — | — | — | — | — | 2T -1.9 | 2T +45.7 | — | 2T -0.0 | 1T -1.1 | 1T -1.0 | 2T +1.4 | 2T +10.4 | 1T -1.2 | 1T +1.5 | 1T +0.3 | 1T +4.3 | 1T -1.0 |
+| 55/20 long-only — SOL | 15 | 40% | +73.5 | +4.898 | -5.7 | — | — | — | — | — | — | — | — | — | — | — | — | 1T +42.3 | 1T +17.6 | 1T -1.0 | — | 1T +1.7 | 2T +18.6 | 2T -1.1 | 2T -0.0 | 2T -1.7 | 2T -1.9 | 1T -1.0 |
+| 55/20 long-only — SPY | 36 | 44% | +10.6 | +0.296 | -6.1 | 1T -1.0 | 1T -1.0 | 1T -0.7 | 2T +3.6 | 1T +0.5 | 1T +4.3 | 1T -1.0 | 1T -0.2 | 3T -2.2 | 1T +1.5 | 1T +2.5 | 1T +1.0 | 3T +0.9 | 2T -1.0 | — | 2T -2.0 | 4T -1.4 | 1T +5.2 | 2T -0.2 | 1T +0.7 | 3T +1.8 | 2T -2.0 | 1T +1.5 |
+| 55/20 long-only — USO | 25 | 44% | +32.6 | +1.306 | -3.4 | 1T -0.6 | — | 1T +0.3 | 1T -0.9 | — | 2T +3.6 | 2T -0.7 | 1T -1.0 | 1T +2.3 | 2T -1.7 | — | 3T +3.7 | 2T -0.6 | 1T +1.8 | 1T +9.8 | — | 1T -1.1 | 1T +2.5 | 1T +1.0 | — | 3T -2.1 | — | 1T +16.3 |
+| 55/20 long-only — SLV | 26 | 27% | +24.7 | +0.951 | -11.0 | 1T -1.1 | 1T -0.7 | 2T +3.2 | — | 1T -0.7 | 1T -1.3 | 1T -1.1 | 1T -0.4 | 1T -1.2 | 1T +1.8 | 2T +8.1 | 1T -1.1 | 2T -2.1 | 1T -1.1 | 1T -1.4 | 2T -0.7 | 1T -1.0 | 1T -1.2 | 1T +2.2 | 2T -2.8 | 2T +27.3 | — | — |
+| 55/20 long-only — GLD | 26 | 35% | +21.9 | +0.841 | -8.0 | — | 1T -1.2 | 2T +2.3 | — | 3T -3.7 | 1T -1.4 | 1T -2.1 | 1T +0.8 | 1T +6.4 | — | 3T -1.8 | — | 1T -0.2 | 1T -1.2 | 1T -0.4 | 1T +1.1 | 1T -1.2 | 3T -3.8 | 1T +3.5 | 2T -0.6 | 1T +6.9 | 1T +18.4 | — |
+| **55/20 long-only — pooled** | 166 | 38% | +260.1 | +1.567 | -9.8 | 3T -2.7 | 3T -2.9 | 6T +5.1 | 3T +2.7 | 5T -3.9 | 5T +5.2 | 5T -4.9 | 4T -0.8 | 6T +5.4 | 4T +1.6 | 11T +3.4 | 9T +88.2 | 9T +40.2 | 11T +14.3 | 6T +4.9 | 6T -2.6 | 14T +0.1 | 11T +33.5 | 9T +5.5 | 9T +3.4 | 13T +33.2 | 8T +16.9 | 6T +14.3 |
+
+
+## Holdout (chosen by rule before viewing: 55/20 long-only)
+
+
+Data: 2026-06-07 → today (HOLDOUT). Net of per-market taker fee, 0.02%/side stop slippage, funding.
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2026-H2 |
+|---|---|---|---|---|---|---|
+| 55/20 long-only — BTC | 2 | 50% | +0.9 | +0.474 | -1.1 | 2T +0.9 |
+| 55/20 long-only — ETH | 1 | 0% | -0.3 | -0.334 | -0.3 | 1T -0.3 |
+| 55/20 long-only — SOL | 1 | 100% | +1.9 | +1.851 | -0.0 | 1T +1.9 |
+| 55/20 long-only — SPY | 1 | 0% | -0.9 | -0.907 | -0.9 | 1T -0.9 |
+| 55/20 long-only — USO | 1 | 100% | +0.4 | +0.426 | -0.0 | 1T +0.4 |
+| 55/20 long-only — SLV | 0 | — | — | — | — | — |
+| 55/20 long-only — GLD | 1 | 0% | -1.3 | -1.263 | -1.3 | 1T -1.3 |
+| **55/20 long-only — pooled** | 7 | 43% | +0.7 | +0.103 | -1.9 | 7T +0.7 |
+
+
+Positions still open at the end of the data are not counted.
+
+## Verdict
+
+**EDGE (provisional).** 55/20 long-only across 7 markets passes every GO criterion of the validation skill in-sample. It is positive on each market on its own, including all four non-crypto markets, and the holdout is positive (7T, +0.7R). The holdout is far too small to confirm anything on its own. The edge comes from rare large trends: expect long flat or losing stretches, such as 2015–2019 at about +0.1R/trade before the crypto markets were added. Before any live use: check that the HIP-3 perp prices match the ETF proxies, and put the decision time (ETF close vs perp 24/7) in the live code.

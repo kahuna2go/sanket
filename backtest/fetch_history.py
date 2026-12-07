@@ -642,7 +642,8 @@ def fetch_funding_hl(asset: str, start_ms: int) -> list:
     info = Info(constants.MAINNET_API_URL, skip_ws=True)
     out, t, end = {}, start_ms, int(time.time() * 1000)
     while t < end:
-        rows = info.funding_history(asset, t, end)
+        # raw request: the SDK's funding_history can't resolve HIP-3 names like xyz:SP500
+        rows = info.post("/info", {"type": "fundingHistory", "coin": asset, "startTime": t, "endTime": end})
         if not rows:
             break
         for r in rows:
