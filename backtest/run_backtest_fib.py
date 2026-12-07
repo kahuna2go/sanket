@@ -41,6 +41,7 @@ from src.indicators.local_indicators import (
 from backtest.fetch_history import load_cache, fetch_all, save_cache
 
 MIN_TRADES    = 20
+FEE_RT        = 0.000864  # Hyperliquid taker fee, entry + exit (0.0432%/side), same as run_backtest_smc
 STRUCT_WINDOW = 200
 
 _VIENNA_TZ = ZoneInfo("Europe/Vienna")
@@ -196,6 +197,14 @@ def _run_simulation_fib(candles_5m: list, bias_list: list[dict], cfg: FibConfig,
     fib_bottom = cfg.fib_center + fib_half   # more retracement — zone lower price
 
     trades: list[float] = []
+    trade_log: list[tuple[int, float]] = []   # (entry ts, net R)
+    trade_ts   = 0
+    trade_risk = 1.0
+
+    def _close(r: float) -> None:
+        net = r - FEE_RT * entry_price / trade_risk
+        trades.append(net)
+        trade_log.append((trade_ts, net))
 
     in_trade   = False
     direction  = None
@@ -225,39 +234,39 @@ def _run_simulation_fib(candles_5m: list, bias_list: list[dict], cfg: FibConfig,
             if direction == "long":
                 if cfg.tp1_frac == 0.0:
                     if bar["low"] <= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["high"] >= tp2:
-                        trades.append(win_r2); in_trade = False
+                        _close(win_r2); in_trade = False
                 elif not tp1_hit:
                     if bar["low"] <= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["high"] >= tp1:
                         tp1_hit   = True
                         accrued_r = cfg.tp1_frac * win_r1
                         sl        = entry_price
                 else:
                     if bar["low"] <= sl:
-                        trades.append(accrued_r); in_trade = False
+                        _close(accrued_r); in_trade = False
                     elif bar["high"] >= tp2:
-                        trades.append(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
+                        _close(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
             else:  # short
                 if cfg.tp1_frac == 0.0:
                     if bar["high"] >= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["low"] <= tp2:
-                        trades.append(win_r2); in_trade = False
+                        _close(win_r2); in_trade = False
                 elif not tp1_hit:
                     if bar["high"] >= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["low"] <= tp1:
                         tp1_hit   = True
                         accrued_r = cfg.tp1_frac * win_r1
                         sl        = entry_price
                 else:
                     if bar["high"] >= sl:
-                        trades.append(accrued_r); in_trade = False
+                        _close(accrued_r); in_trade = False
                     elif bar["low"] <= tp2:
-                        trades.append(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
+                        _close(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
             continue
 
         if bias is None or struct is None:
@@ -306,6 +315,7 @@ def _run_simulation_fib(candles_5m: list, bias_list: list[dict], cfg: FibConfig,
                 d_rr_fail += 1; continue
 
             entry_price = close
+            trade_risk, trade_ts = risk, ts
             sl, tp1, tp2 = sl_price, tp1_p, tp2_p
             win_r1, win_r2 = wr1, wr2
             direction, in_trade, tp1_hit, accrued_r = "long", True, False, 0.0
@@ -337,6 +347,7 @@ def _run_simulation_fib(candles_5m: list, bias_list: list[dict], cfg: FibConfig,
                 d_rr_fail += 1; continue
 
             entry_price = close
+            trade_risk, trade_ts = risk, ts
             sl, tp1, tp2 = sl_price, tp1_p, tp2_p
             win_r1, win_r2 = wr1, wr2
             direction, in_trade, tp1_hit, accrued_r = "short", True, False, 0.0
@@ -368,6 +379,7 @@ def _run_simulation_fib(candles_5m: list, bias_list: list[dict], cfg: FibConfig,
         "total_r":   total_r,
         "avg_r":     total_r / len(trades),
         "max_dd_r":  -max_dd,
+        "trade_log": trade_log,
     }
 
 
@@ -459,7 +471,8 @@ async def run_fib_asset(asset: str, years: int, fetch: bool, entry_tf: str = "5m
             if not candles_5m:
                 print(f"{asset}: missing 5m candle data — run with --fetch first")
                 return
-            sim_bias      = bias_list
+            # A 1h bar's bias and RVOL use its own close/volume: usable only after it closes.
+            sim_bias      = [{**b, "t": b["t"] + 3_600_000} for b in bias_list]
             entry_candles = candles_5m
 
         for i, cfg in enumerate(cfgs):

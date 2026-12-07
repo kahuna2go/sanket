@@ -1,6 +1,6 @@
-# Edge check — ZZ / MS / ORB, net of fees
+# Edge check — ZZ / MS / Fib / ORB, net of fees
 
-Run: 2026-12-07 14:31 UTC. R per trade, ZZ/MS fee = 0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.
+Run: 2026-12-07 14:56 UTC. R per trade, ZZ/MS fee = 0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.
 
 ### MS — SOL
 
@@ -67,12 +67,49 @@ Data: 2024-12-07 → 2026-12-07
 
 Data: 2024-12-07 → 2026-12-07
 
+| Config | N | Win% | TotalR | AvgR | MaxDD |  |
+|---|---|---|---|---|---|
+| dev=3% no filters — old (lookahead, no fees) | 0 | — | — | — | — |  |
+| dev=3% no filters — **fixed, net** | 0 | — | — | — | — |  |
+| dev=3% + RVOL≥1.2 + Session — old (lookahead, no fees) | 0 | — | — | — | — |  |
+| dev=3% + RVOL≥1.2 + Session — **fixed, net** | 0 | — | — | — | — |  |
+
+### FIB — SOL
+
+Data: 2024-12-07 → 2026-12-07
+
 | Config | N | Win% | TotalR | AvgR | MaxDD | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 | 2026-H2 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| dev=3% no filters — old (lookahead, no fees) | 125 | 29% | +30.6 | +0.245 | -17.5 | 5T -0.8 | 36T +9.0 | 35T +7.7 | 46T +13.6 | 3T +1.2 |
-| dev=3% no filters — **fixed, net** | 115 | 29% | +10.4 | +0.090 | -18.7 | 4T -0.3 | 35T -2.6 | 30T +5.7 | 43T +2.0 | 3T +5.6 |
-| dev=3% + RVOL≥1.2 + Session — old (lookahead, no fees) | 59 | 31% | +47.1 | +0.798 | -10.9 | 4T +1.6 | 20T +16.7 | 13T +21.4 | 21T +0.3 | 1T +7.0 |
-| dev=3% + RVOL≥1.2 + Session — **fixed, net** | 50 | 28% | +16.8 | +0.335 | -9.5 | 4T -4.9 | 17T +11.0 | 11T -2.2 | 17T +5.2 | 1T +7.7 |
+| dev=3% + RVOL≥1.2 + Session 50/50 [LIVE SOL] — old (lookahead, no fees) | 92 | 35% | +56.4 | +0.613 | -7.0 | 1T -1.0 | 32T +43.2 | 23T -3.9 | 21T +17.3 | 15T +0.8 |
+| dev=3% + RVOL≥1.2 + Session 50/50 [LIVE SOL] — **fixed, net** | 102 | 29% | +15.6 | +0.153 | -13.4 | 1T -1.0 | 28T +21.1 | 26T -6.8 | 26T +7.2 | 21T -4.9 |
+| dev=3% no filters 50/50 — old (lookahead, no fees) | 243 | 29% | +87.0 | +0.358 | -16.5 | 2T -2.0 | 88T +53.7 | 54T -4.5 | 51T +39.4 | 48T +0.4 |
+| dev=3% no filters 50/50 — **fixed, net** | 247 | 22% | -0.3 | -0.001 | -32.3 | 2T -2.1 | 82T -3.9 | 57T -16.6 | 53T +35.2 | 53T -13.0 |
+| dev=3% + RVOL1h≥1.2 50/50 — old (lookahead, no fees) | 148 | 33% | +66.0 | +0.446 | -19.0 | 1T -1.0 | 44T +37.9 | 43T +6.2 | 31T +25.9 | 29T -3.0 |
+| dev=3% + RVOL1h≥1.2 50/50 — **fixed, net** | 132 | 23% | -5.4 | -0.041 | -25.2 | 1T -1.0 | 31T -4.8 | 42T -8.0 | 30T +24.5 | 28T -16.1 |
+
+### FIB — ETH
+
+Data: 2024-12-07 → 2026-12-07
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 | 2026-H2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dev=2% + Session TP2only [selected ETH] — old (lookahead, no fees) | 183 | 27% | +116.0 | +0.634 | -20.9 | 5T -1.8 | 54T +6.9 | 55T +73.4 | 40T +9.9 | 29T +27.6 |
+| dev=2% + Session TP2only [selected ETH] — **fixed, net** | 193 | 21% | +38.3 | +0.199 | -33.8 | 7T -4.4 | 61T -13.3 | 56T +31.4 | 46T +11.7 | 23T +13.0 |
+| dev=2% + RVOL≥1.2 + Session TP2only — old (lookahead, no fees) | 133 | 28% | +54.2 | +0.408 | -12.8 | 3T -3.0 | 39T +5.0 | 44T +20.9 | 28T +27.7 | 19T +3.6 |
+| dev=2% + RVOL≥1.2 + Session TP2only — **fixed, net** | 151 | 24% | +18.9 | +0.125 | -24.9 | 5T -5.5 | 48T -8.4 | 44T +5.9 | 32T +23.2 | 22T +3.7 |
+| dev=2% no filters 50/50 — old (lookahead, no fees) | 381 | 29% | +132.0 | +0.347 | -23.5 | 9T +4.2 | 109T +42.3 | 109T +36.4 | 92T +34.9 | 62T +14.3 |
+| dev=2% no filters 50/50 — **fixed, net** | 388 | 22% | +6.0 | +0.015 | -69.7 | 10T -2.0 | 112T -11.0 | 115T -14.7 | 97T +39.8 | 54T -6.1 |
+
+### FIB — BTC
+
+Data: 2024-12-07 → 2026-12-07
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2024-H2 | 2025-H1 | 2025-H2 | 2026-H1 | 2026-H2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dev=3% no filters 50/50 — old (lookahead, no fees) | 59 | 29% | +5.1 | +0.086 | -11.2 | 2T -2.0 | 21T -1.6 | 8T +9.4 | 24T -3.6 | 4T +2.9 |
+| dev=3% no filters 50/50 — **fixed, net** | 64 | 25% | +9.9 | +0.155 | -15.7 | 2T -2.1 | 23T +5.4 | 8T +4.9 | 27T -1.6 | 4T +3.3 |
+| dev=2% + Session TP2only — old (lookahead, no fees) | 104 | 22% | +17.4 | +0.167 | -23.0 | 4T -4.0 | 31T -14.0 | 23T +34.7 | 31T -3.7 | 15T +4.3 |
+| dev=2% + Session TP2only — **fixed, net** | 114 | 20% | +12.4 | +0.109 | -20.2 | 6T -0.6 | 33T +0.3 | 25T +19.8 | 34T -11.1 | 16T +4.0 |
 
 ### ORB — xyz:SP500
 

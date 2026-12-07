@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent.parent.parent))
 
 from backtest import run_backtest_ms as ms
 from backtest import run_backtest_zz as zz
+from backtest import run_backtest_fib as fib
 from backtest import run_backtest_orb as orb
 from backtest.fetch_history import load_cache
 
@@ -68,15 +69,15 @@ def _va_runs(mod, sim, bias_fn, asset: str, configs, compare_old: bool) -> str:
         shifted = [{**b, "t": b["t"] + _1H} for b in bias]
         if compare_old:
             mod.FEE_RT = 0.0
-            rows.append((f"{cfg.label} — old (lookahead, no fees)", sim(c5, bias, cfg)["trade_log"]))
+            rows.append((f"{cfg.label} — old (lookahead, no fees)", sim(c5, bias, cfg).get("trade_log", [])))
             mod.FEE_RT = 0.000864
-        rows.append((f"{cfg.label} — **fixed, net**", sim(c5, shifted, cfg)["trade_log"]))
+        rows.append((f"{cfg.label} — **fixed, net**", sim(c5, shifted, cfg).get("trade_log", [])))
     return _table(f"{mod.__name__.split('.')[-1].replace('run_backtest_', '').upper()} — {asset}",
                   _period(c5), rows)
 
 
 def main():
-    parts = [f"# Edge check — ZZ / MS / ORB, net of fees\n\nRun: "
+    parts = [f"# Edge check — ZZ / MS / Fib / ORB, net of fees\n\nRun: "
              f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC. R per trade, ZZ/MS fee = "
              f"0.0864% round trip × entry / stop distance. Half-year cells: trades and total R.\n"]
 
@@ -109,6 +110,27 @@ def main():
     }
     for asset, cfgs in zz_cfgs.items():
         parts.append(_va_runs(zz, zz._run_simulation_zz, zz_bias, asset, cfgs, compare_old=True))
+
+    fib_bias_cache = {}
+    def fib_bias(c1, cfg):
+        key = (id(c1), cfg.deviation_pct)
+        if key not in fib_bias_cache:
+            fib_bias_cache[key] = fib._compute_bias_fib(c1, cfg.deviation_pct)
+        return fib_bias_cache[key]
+
+    F = fib.FibConfig
+    fib_cfgs = {
+        "SOL": [F(deviation_pct=3.0, rvol_min=1.2, session_filter=True, tp1_frac=0.5, label="dev=3% + RVOL≥1.2 + Session 50/50 [LIVE SOL]"),
+                F(deviation_pct=3.0, tp1_frac=0.5, label="dev=3% no filters 50/50"),
+                F(deviation_pct=3.0, rvol_1h_min=1.2, tp1_frac=0.5, label="dev=3% + RVOL1h≥1.2 50/50")],
+        "ETH": [F(deviation_pct=2.0, session_filter=True, tp1_frac=0.0, label="dev=2% + Session TP2only [selected ETH]"),
+                F(deviation_pct=2.0, rvol_min=1.2, session_filter=True, tp1_frac=0.0, label="dev=2% + RVOL≥1.2 + Session TP2only"),
+                F(deviation_pct=2.0, tp1_frac=0.5, label="dev=2% no filters 50/50")],
+        "BTC": [F(deviation_pct=3.0, tp1_frac=0.5, label="dev=3% no filters 50/50"),
+                F(deviation_pct=2.0, session_filter=True, tp1_frac=0.0, label="dev=2% + Session TP2only")],
+    }
+    for asset, cfgs in fib_cfgs.items():
+        parts.append(_va_runs(fib, fib._run_simulation_fib, fib_bias, asset, cfgs, compare_old=True))
 
     # ORB on SP500: or_extreme only (retest_low is dead after the 2026-09-30 lookahead fix)
     # Fee: backtest_results_orb_lookahead_fix.md puts live xyz:SP500 at ~$5.30 per round trip on
