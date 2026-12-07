@@ -63,6 +63,10 @@ _PRESESSION = 9.0           # 09:00 ET — 4H bias evaluation cutoff
 # Weekends: S&P futures don't trade meaningfully Sat/Sun; skip.
 _SKIP_WEEKDAYS = {5, 6}     # Saturday=5, Sunday=6
 
+# Taker fee, entry + exit, as a fraction of notional. HL base tier is 0.0432%/side;
+# HIP-3 (xyz:) markets may charge more.
+FEE_RT = 0.000864
+
 
 def _ethour(ts_ms: int) -> float:
     """Return US Eastern local time as decimal hours."""
@@ -535,6 +539,7 @@ def _run_config(cfg: ORBConfig, candles_5m: list, candles_4h: list, no_bias: boo
         bias = _compute_4h_bias(candles_4h, day, cfg.ema_period, cfg.slope_threshold)
         trade = _simulate_day(day, days[day], bias, cfg.sl_buffer, cfg.min_range_pts, no_bias, cfg.tp_mode, cfg.entry_mode, cfg.sl_mode, cfg.swing_lookback, cfg.be_at_tp1, cfg.tp1_exit_pct, cfg.max_range_pts, cfg.or_minutes)
         if trade:
+            trade.r_multiple -= FEE_RT * trade.entry_px / abs(trade.entry_px - trade.sl_px)
             trades.append(trade)
     return trades
 

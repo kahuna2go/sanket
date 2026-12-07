@@ -51,6 +51,7 @@ from src.indicators.local_indicators import (
 from backtest.fetch_history import load_cache, fetch_all, save_cache
 
 MIN_TRADES       = 20
+FEE_RT           = 0.000864  # Hyperliquid taker fee, entry + exit (0.0432%/side), same as run_backtest_smc
 SL_BUFFER_PCT    = 0.15   # fraction of VA_width below VAL (long) / above VAH (short)
 ZONE_PCT         = 0.30   # lower/upper entry zone = 30 % of VA_width from the edge
 STRUCT_WINDOW    = 200    # rolling 1h bars for swing_structure  (~8.3 days)
@@ -153,6 +154,14 @@ def _run_simulation_ms(candles_5m: list, bias_list: list[dict], cfg: MSConfig,
     rvol_vals = rvol_fn(candles_5m, 20)
 
     trades: list[float] = []
+    trade_log: list[tuple[int, float]] = []   # (entry ts, net R)
+    trade_ts   = 0
+    trade_risk = 1.0
+
+    def _close(r: float) -> None:
+        net = r - FEE_RT * entry_price / trade_risk
+        trades.append(net)
+        trade_log.append((trade_ts, net))
 
     # Open trade state
     in_trade   = False
@@ -191,39 +200,39 @@ def _run_simulation_ms(candles_5m: list, bias_list: list[dict], cfg: MSConfig,
             if direction == "long":
                 if cfg.tp1_frac == 0.0:
                     if bar["low"] <= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["high"] >= tp2:
-                        trades.append(win_r2); in_trade = False
+                        _close(win_r2); in_trade = False
                 elif not tp1_hit:
                     if bar["low"] <= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["high"] >= tp1:
                         tp1_hit   = True
                         accrued_r = cfg.tp1_frac * win_r1
                         sl        = entry_price          # move SL to breakeven
                 else:
                     if bar["low"] <= sl:                 # stopped at breakeven
-                        trades.append(accrued_r); in_trade = False
+                        _close(accrued_r); in_trade = False
                     elif bar["high"] >= tp2:
-                        trades.append(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
+                        _close(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
             else:  # short
                 if cfg.tp1_frac == 0.0:
                     if bar["high"] >= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["low"] <= tp2:
-                        trades.append(win_r2); in_trade = False
+                        _close(win_r2); in_trade = False
                 elif not tp1_hit:
                     if bar["high"] >= sl:
-                        trades.append(-1.0); in_trade = False
+                        _close(-1.0); in_trade = False
                     elif bar["low"] <= tp1:
                         tp1_hit   = True
                         accrued_r = cfg.tp1_frac * win_r1
                         sl        = entry_price
                 else:
                     if bar["high"] >= sl:
-                        trades.append(accrued_r); in_trade = False
+                        _close(accrued_r); in_trade = False
                     elif bar["low"] <= tp2:
-                        trades.append(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
+                        _close(accrued_r + (1 - cfg.tp1_frac) * win_r2); in_trade = False
             continue
 
         # ── Check confirmation bar ─────────────────────────────────────────
@@ -240,6 +249,7 @@ def _run_simulation_ms(candles_5m: list, bias_list: list[dict], cfg: MSConfig,
                         if wr1 >= cfg.min_rr:
                             d_confirmed += 1
                             entry_price = close
+                            trade_risk, trade_ts = risk, ts
                             sl, tp1, tp2 = pending_sl, pending_tp1, pending_tp2
                             win_r1, win_r2 = wr1, wr2
                             direction, in_trade, tp1_hit, accrued_r = "long", True, False, 0.0
@@ -257,6 +267,7 @@ def _run_simulation_ms(candles_5m: list, bias_list: list[dict], cfg: MSConfig,
                         if wr1 >= cfg.min_rr:
                             d_confirmed += 1
                             entry_price = close
+                            trade_risk, trade_ts = risk, ts
                             sl, tp1, tp2 = pending_sl, pending_tp1, pending_tp2
                             win_r1, win_r2 = wr1, wr2
                             direction, in_trade, tp1_hit, accrued_r = "short", True, False, 0.0
@@ -355,6 +366,7 @@ def _run_simulation_ms(candles_5m: list, bias_list: list[dict], cfg: MSConfig,
         "total_r":   total_r,
         "avg_r":     total_r / len(trades),
         "max_dd_r":  -max_dd,
+        "trade_log": trade_log,
     }
 
 
@@ -495,7 +507,8 @@ async def run_ms_asset(asset: str, years: int, fetch: bool, entry_tf: str = "5m"
             print(f"{asset}: missing 5m candle data — run with --fetch first")
             return
         entry_candles = candles_5m
-        sim_bias      = bias_list
+        # A 1h bar's bias uses its own close/high/low: usable only after it closes.
+        sim_bias      = [{**b, "t": b["t"] + 3_600_000} for b in bias_list]
 
     configs = MS_PRESETS[preset]
     all_stats = [
