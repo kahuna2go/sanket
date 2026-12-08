@@ -33,3 +33,6 @@ thesis_history.json
 # Cached candle data for backtesting
 data/candles/
 logs/heartbeat_*
+
+# Research data (downloads + processed Parquet)
+research/data/
