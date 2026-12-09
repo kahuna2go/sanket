@@ -126,3 +126,41 @@ Data: 2024-12-09 → 2026-12-07
 | trail/retest/or_extreme SL=10% slope≥0.02% — gross | 203 | 67% | +5.7 | +0.028 | -9.1 | 5T +2.5 | 50T +5.3 | 54T -4.9 | 56T +5.3 | 38T -2.5 |
 | trail/retest/or_extreme SL=10% slope≥0.02% — net 0.0173% RT (measured xyz) | 203 | 67% | -9.3 | -0.046 | -15.9 | 5T +2.2 | 50T +2.0 | 54T -9.9 | 56T +1.6 | 38T -5.2 |
 | trail/retest/or_extreme SL=10% slope≥0.02% — net 0.0864% RT (HL crypto) | 203 | 46% | -69.0 | -0.340 | -70.9 | 5T +0.9 | 50T -10.9 | 54T -29.8 | 56T -13.4 | 38T -15.8 |
+
+---
+
+## ORB live parity, 2026-09-30 → 2026-11-23 (checked 2026-12-09)
+
+Live = HL fills (`live_parity.py --coin xyz:SP500 --since 2026-09-30 --risk 50`, net of fees). Backtest = `_run_config` with the live config (tp2_swing/retest/or_extreme, SL 10%, slope ≥ 0.02%), lookahead-fixed.
+
+| Day | Live | Backtest | Reason (logs/orb.log) |
+|---|---|---|---|
+| 10-01 | — | short +0.86 | live bias neutral |
+| 10-02 | long −1.06 | — | live bias bull, backtest not |
+| 10-06 | long +1.80 | long +2.45 | match |
+| 10-08 | — | long +0.31 | live bias neutral |
+| 10-14 | — | long −1.09 | live bias **bear** (backtest bull) |
+| 10-15 | short −1.11 | short −1.06 | match |
+| 10-16 | — | short +3.32 | live bias neutral |
+| 10-19 | — | short −1.10 | live bias neutral |
+| 10-21 | long −1.07 | — | live bias bull, backtest not |
+| 10-23 | short −1.14 | — | live bias bear, backtest not |
+| 10-27 | — | short −1.11 | live bias **bull** (backtest bear) |
+| 10-28 | long +0.16 | — | live bias bull, backtest not |
+| 10-30 | short +2.37 | short +0.93 | match |
+| 11-04 | long −0.13 | — | live bias bull, backtest not |
+| 11-10 | long −1.05 | — | live bias bull, backtest not |
+| 11-11 | long +1.24 | — | live bias bull, backtest not |
+| 11-12 | long +0.85 | long +0.55 | match |
+| 11-16 | short +1.04 | short +0.83 | match |
+| 11-17 | short +2.51 | short +2.61 | match |
+| 11-18 | short −0.45 | short −0.54 | match |
+| 11-20 | — | short +4.00 | both bear; live saw the breakout but no retest |
+| 11-23 | long −0.30 | — | live bias bull, backtest not |
+
+- **Same days (7):** direction 7/7, R close. Live +7.0R, backtest +5.8R. Execution and exits are reproduced.
+- **Live only (8 days): −3.4R. Backtest only (7 days): +5.2R.** All but one (11-20) differ because of the **4H bias**:
+  - Live computes EMA21 on HL perp 4h candles: 24/7, 6 bars a day, and the last one still forming at 09:00 ET.
+  - The backtest uses the SPY 4h cache: 3 session bars a day, closed bars only.
+  - They are different filters. On 2 days they even give opposite signs.
+- **Consequence:** the live ORB strategy was never backtested. The backtest's ≈ +0.03R/trade describes ORB with a SPY-session bias, not what ran live. In this window, the live trades on days only the perp bias picked lost −3.4R. Live's +3.7R came entirely from days where both biases agreed.
