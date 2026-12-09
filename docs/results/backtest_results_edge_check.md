@@ -164,3 +164,18 @@ Live = HL fills (`live_parity.py --coin xyz:SP500 --since 2026-09-30 --risk 50`,
   - The backtest uses the SPY 4h cache: 3 session bars a day, closed bars only.
   - They are different filters. On 2 days they even give opposite signs.
 - **Consequence:** the live ORB strategy was never backtested. The backtest's ≈ +0.03R/trade describes ORB with a SPY-session bias, not what ran live. In this window, the live trades on days only the perp bias picked lost −3.4R. Live's +3.7R came entirely from days where both biases agreed.
+
+### ORB with the live (perp) bias — `python -m backtest.run_backtest_orb_perpbias`
+
+The live bias is rebuilt exactly: the last 50 HL perp 4h candles at 15:00 Vienna, the forming one closed at the last 1h close. It matches the logged live bias on **48 of 49 days** since 2026-09-30. Perp 1h history limits the test to 2026-05-18 → 2026-12-07.
+
+| Config | N | Win% | TotalR | AvgR | MaxDD | 2026-H1 | 2026-H2 |
+|---|---|---|---|---|---|---|---|
+| perp bias (as live) | 44 | 45% | −1.8 | −0.041 | −9.2 | 9T −2.7 | 35T +0.9 |
+| SPY-session bias (old backtest) | 51 | 47% | +0.3 | +0.005 | −9.9 | 13T −4.0 | 38T +4.3 |
+
+- The two biases differ on 55% of days, with opposite signs on 17.
+- Live window 09-30 → 11-23 with the perp bias: 14 backtest trades, +7.4R, against live 15 trades, +3.7R.
+  - 12 days match in direction with close R.
+  - The difference is mainly 11-20 (+4.0R backtest, no retest live) and two live-only losers.
+- **Verdict: NO EDGE.** The backtest now reproduces live. Over 7 months the live variant is −0.04R/trade net. October–November was a good stretch within that, not evidence of an edge.
