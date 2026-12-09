@@ -1,0 +1,7 @@
+id,datum,hypothese,begruendung,datensatz,phase,anzahl_trials,events_is,netto_return_is,ki_95_is,pf_is,walkforward_quote,holdout_ergebnis,status,notiz
+H1,2026-12-09,"Long-Liquidationskaskade: ret_z<=-k & oi_chg_z<=-k","Erzwungene Verkäufe drücken Preis unter fairen Wert; danach fehlt Verkaufsdruck",binance_um_1h_2021-12_2026-06,1,15,,,,,,,offen,
+H2,2026-12-09,"Short-Squeeze: ret_z>=+k & oi_chg_z<=-k","Erzwungene Short-Deckung treibt Preis über fairen Wert",binance_um_1h_2021-12_2026-06,1,15,,,,,,,offen,
+H3,2026-12-09,"Hebel-Aufbau Long: ret_z>=+k & oi_chg_4h>=q95 & funding_z>=+k","Überhebelte Longs sind Futter für die nächste Kaskade",binance_um_1h_2021-12_2026-06,1,15,,,,,,,offen,
+H3b,2026-12-09,"Hebel-Aufbau Short: ret_z<=-k & oi_chg_4h>=q95 & funding_z<=-k","Spiegelbild von H3",binance_um_1h_2021-12_2026-06,1,15,,,,,,,offen,
+H4a,2026-12-09,"H1 nur wenn funding_z(vorher)>=2","Einseitig long positionierter Markt -> sauberere Kaskade",binance_um_1h_2021-12_2026-06,1,15,,,,,,,offen,
+H4b,2026-12-09,"H2 nur wenn funding_z(vorher)<=-2","Einseitig short positionierter Markt -> sauberere Kaskade",binance_um_1h_2021-12_2026-06,1,15,,,,,,,offen,
