@@ -72,6 +72,12 @@ _strategies: dict[str, dict] = {
         "logs": deque(maxlen=300),
         "subscribers": set(),
     },
+    "trend": {
+        "port": 3005,
+        "proc": None,
+        "logs": deque(maxlen=300),
+        "subscribers": set(),
+    },
 }
 
 
@@ -178,7 +184,7 @@ async def _stop(name: str):
 # Watchdog: alarms via ntfy.sh for hung strategies and a missing API wallet
 # ---------------------------------------------------------------------------
 
-_HEARTBEAT_STRATEGIES = ("orb", "smc")  # strategies whose run loop touches HEARTBEAT_FILE
+_HEARTBEAT_STRATEGIES = ("orb", "smc", "trend")  # strategies whose run loop touches HEARTBEAT_FILE
 _HEARTBEAT_MAX_AGE = 15 * 60            # seconds without a loop iteration = hung
 _WALLET_CHECK_INTERVAL = 60 * 60
 _WALLET_EXPIRY_WARN = 7 * 24 * 3600

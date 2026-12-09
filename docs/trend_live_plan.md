@@ -32,9 +32,25 @@ Core: BTC, ETH, SOL, xyz:SP500, xyz:CL, xyz:SILVER, xyz:GOLD.
 New: xyz:XYZ100, NVDA, TSLA, AAPL, GOOGL, MU, AMD, INTC, MSTR, BRENTOIL, NATGAS, EWY; XRP, NEAR, ZEC.
 Open question: keep INTC (the only negative market) — yes, unless there is a reason other than its result (dropping it would be selection by outcome).
 
+## Status 2026-12-09: step 1 built (paper only)
+
+- `src/strategies/trend.py`: a paper trader. It sends no orders and runs as STRATEGY=trend under the launcher (port 3005, heartbeat watched). It is not in `_AUTO_START`.
+  - State lives in `data/trend_state.json`. Closed paper trades go to `data/trades.jsonl` (`"strategy": "trend", "paper": true`, R net of fees, slippage and real HL funding).
+  - A first start begins flat. After downtime, missed bars are processed for exits only, never for entries.
+- `python -m backtest.check_trend_parity` checks it against the backtest:
+  - **Logic:** `trend.step` reproduces `simulate()` exactly on all 22 markets: same trades, same net R.
+  - **Data**, comparing HL bars with the proxy bars:
+    - Crypto: BTC 14/14, XRP 12/13, NEAR 10/10, ZEC 13/13, ETH 9/10, SOL 11/13 entries on the same date (2023 → 2026).
+    - xyz stocks: all matching except NVDA and AAPL, which have one backtest-only entry each (last ~4 months; HL 1h history is short).
+- **xyz bars use the regular session only (09:00–16:00 ET).** With 24h perp ranges, breakouts came a day late against the stock/ETF bars. With session bars, GOLD, TSLA and the other stocks match.
+- **Commodity proxies differ from the perps:**
+  - NATGAS: 4 live entries, 0 backtest entries. UNG was −10% below its 55-day high while the perp broke out, so UNG is a poor proxy and the NATGAS backtest (18T, +0.44R) says little about the perp.
+  - CL and BRENTOIL: entries on different days.
+  - Decide before going live whether to keep these three.
+
 ## Next steps
 
-1. **Live strategy `src/strategies/trend.py`**, following the existing launcher/heartbeat pattern (`orb.py`).
+1. ~~**Live strategy `src/strategies/trend.py`**~~ (done as paper trader, see status above; the live order path is still to do), following the existing launcher/heartbeat pattern (`orb.py`).
    - Build the daily bars itself: crypto UTC; xyz on the US trading calendar with weekend folding.
    - One decision per day per market group. Entries and exits are market orders at the decision time. The stop rests on the exchange as a trigger order.
    - All prices through `HyperliquidAPI.round_price()` and sizes through `round_size()` (call `get_meta_and_ctxs()` first, for the xyz dex too).
