@@ -262,3 +262,23 @@ Holdout period, same markets:
 **Cross-market out-of-sample: PASS.** On markets it was never fitted to, the fixed config makes 382 trades at +0.99R/trade net, with 14 of 15 markets positive (INTC −0.24R is the exception). No half-year is more than 22% of R, and it stays positive without the 10 best trades. This is the strongest evidence so far that the daily-trend edge is real rather than fitted.
 
 **Time holdout (last 6 months): negative**, −2.7R on 25 trades over all 22 markets. That is too few trades to mean much, and the strategy has had several flat or losing half-years before (e.g. 2022-H2, 2023-H1). But it means the edge has not shown up in the most recent data. Overall verdict: **EDGE across markets, not yet confirmed in time.** Across 22 markets, recent years give about 60 trades per year.
+
+---
+
+# Short side out-of-sample on the 15 new markets (2026-12-16)
+
+The 15 new markets had only been run with the chosen config (55/20 long-only). The predefined "55/20 long+short" was run on them as a check of the short leg: the 4 configs were fixed up front, so this adds no new config. In-sample period only (2015 → 2026-06-07).
+
+Command: `python -m backtest.run_backtest_trend --assets new --config "55/20 long+short"` (and `"55/20 long-only"` for comparison)
+
+| Config | N | Win% | TotalR | AvgR | MaxDD |
+|---|---|---|---|---|---|
+| 55/20 long+short — pooled | 687 | 31% | +311.6 | +0.454 | -32.7 |
+| 55/20 long-only — pooled | 382 | 34% | +376.7 | +0.986 | -19.4 |
+| short leg ≈ difference | ~305 | | ≈ −65 | ≈ −0.21 | |
+
+The difference is an approximation: in long+short a short can occupy a market that long-only would leave flat, so the legs are not fully independent.
+
+Per market, adding shorts lowers TotalR on 12 of 15 (QQQ −11.7, AAPL −11.9, GOOGL −10.8, AMD −9.5, TSLA −9.4, UNG −8.1, BNO −7.5, ZEC −6.1, MU −5.1, NVDA −5.0, MSTR −1.6, XRP −0.6) and raises it on 3 (EWY +16.0, NEAR +4.7, INTC +1.5). By half-year, the short leg is positive in 2015-H1/H2 (+19R) and 2022-H1/H2 (≈ 51T, +9R, the broad bear market), and negative in 17 of the other 19 half-years.
+
+**Verdict: the short side has NO EDGE, confirmed out-of-sample.** It loses on the first 7 markets (≈ −28R) and on the 15 new ones (≈ −65R), and roughly doubles to triples MaxDD. Even in the 2022 bear market it made only ≈ +0.18R/trade. Keep long-only.
