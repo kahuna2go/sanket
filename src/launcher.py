@@ -509,7 +509,7 @@ def build_app() -> web.Application:
 # (docs/results/backtest_results_smc.md). Still startable from the dashboard.
 # ORB dropped 2026-12-07: its backtest edge came from a 4h-bias lookahead; fixed, it is ~0R/trade
 # net (docs/results/backtest_results_edge_check.md). Still startable from the dashboard.
-# trend: paper trading since 2026-12-09 (sends no orders), see docs/trend_live_plan.md.
+# trend: paper since 2026-12-09, live at $10 risk on 18 markets since 2026-12-16, see docs/trend_live_plan.md.
 _AUTO_START: tuple[str, ...] = ("trend",)
 
 

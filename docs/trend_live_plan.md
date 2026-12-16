@@ -48,6 +48,15 @@ Open question: keep INTC (the only negative market) — yes, unless there is a r
   - CL and BRENTOIL: entries on different days.
   - Decide before going live whether to keep these three.
 
+## Status 2026-12-16: live order path built ($10 risk, 18 markets)
+
+- Decision: small live at **$10 risk per trade**. Live on 18 markets. Paper only: **BTC** (the account holds a manual BTC position, and HL nets positions per coin) and **CL, BRENTOIL, NATGAS** (proxy mismatch, see above). `DRY_RUN=true` makes every market paper.
+- Entry: market buy of `10 / (entry − stop)` units at the decision time, **isolated** margin, leverage `int(entry / (2 × risk))` capped at the market max, so liquidation sits at about twice the stop distance and each position ties up about $20 margin. Then a reduce-only stop trigger at the backtest stop. If no stop can be placed after 2 tries, the position is closed at once.
+- Exit: the resting stop, or a market close on a channel exit or a bar-detected stop. The exchange stop triggers on the 24/7 perp price, so xyz positions can stop out overnight where the session-bar backtest would show a gap-open exit on the next bar.
+- Every 5-minute loop the bot reconciles with the exchange. A position gone from the exchange is recorded from its fills (`"paper": false`, `pnl_usd`, `pnl_r` incl. fees and estimated funding, and `pnl_r_paper` = the backtest-rule R of the same trade when the exit came from the bars). No entry on the bar in which an exchange stop fell.
+- Verified with a fake exchange (entry sizing and leverage, failed stop → close, exchange stop → record and no same-bar re-entry, channel exit → close → cancel stop → record, BTC sends nothing, state round trip); logic parity with the backtest is unchanged.
+- Do not trade the 18 live coins by hand on this account: positions net per coin, and the bot closes the whole coin position on exit.
+
 ## Next steps
 
 1. ~~**Live strategy `src/strategies/trend.py`**~~ (done as paper trader, see status above; the live order path is still to do), following the existing launcher/heartbeat pattern (`orb.py`).

@@ -2380,7 +2380,8 @@ def main():
             await Orb(hyperliquid, dry_run=dry_run).run()
         elif strategy == "trend":
             from src.strategies.trend import Trend
-            await Trend(hyperliquid).run()   # paper only: sends no orders
+            from src.config_loader import CONFIG as _CFG
+            await Trend(hyperliquid, dry_run=_CFG.get("dry_run", False)).run()
         else:
             await run_loop()
 
